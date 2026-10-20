@@ -20,7 +20,7 @@ PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 if [[ "${1:-}" == "--uninstall" ]]; then
   launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
-  rm -f "$PLIST" "$SUPPORT/refresh-kalima.sh"
+  rm -f "$PLIST" "$SUPPORT/refresh-kalima.sh" "$SUPPORT/run.sh"
   echo "Auto-refresh removed."
   exit 0
 fi
@@ -28,11 +28,18 @@ fi
 HOUR="${1:-21}"
 MINUTE="${2:-30}"
 
-# Copy the script off the external drive so launchd can always start it
-# (it reports "drive not connected" itself if the project isn't mounted).
+# launchd starts a tiny wrapper that lives off the external drive. It runs the
+# repo's refresh script (so script fixes apply without reinstalling) and falls
+# back to a saved copy that reports "drive not connected" if the T7 is unplugged.
 mkdir -p "$SUPPORT" "$HOME/Library/LaunchAgents" "$HOME/Library/Logs"
 cp "$SCRIPT_DIR/refresh-kalima.sh" "$SUPPORT/refresh-kalima.sh"
-chmod +x "$SUPPORT/refresh-kalima.sh"
+cat > "$SUPPORT/run.sh" <<'WRAPPER'
+#!/bin/bash
+SCRIPT="$KALIMA_PROJECT_DIR/scripts/refresh-kalima.sh"
+[[ -f "$SCRIPT" ]] || SCRIPT="$HOME/Library/Application Support/Kalima/refresh-kalima.sh"
+exec /bin/bash "$SCRIPT"
+WRAPPER
+chmod +x "$SUPPORT/refresh-kalima.sh" "$SUPPORT/run.sh"
 
 cat > "$PLIST" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -44,7 +51,7 @@ cat > "$PLIST" <<PLIST
     <key>ProgramArguments</key>
     <array>
         <string>/bin/bash</string>
-        <string>$SUPPORT/refresh-kalima.sh</string>
+        <string>$SUPPORT/run.sh</string>
     </array>
     <key>EnvironmentVariables</key>
     <dict>

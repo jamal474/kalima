@@ -19,6 +19,7 @@ SCHEME="Kalima"
 CONFIGURATION="Release"
 DERIVED="$HOME/Library/Developer/Kalima-AutoRefresh"
 LOG="$HOME/Library/Logs/kalima-refresh.log"
+BUILD_LOG="$HOME/Library/Logs/kalima-build.log"     # full xcodebuild output of the last run
 RENEW_WITHIN_HOURS="${RENEW_WITHIN_HOURS:-48}"
 BUNDLE_IDS=("com.shabbirjamal" "com.shabbirjamal.KalimaWidget")
 FORCE=0
@@ -35,9 +36,26 @@ log "──── Kalima refresh started"
 [[ -d "$PROJECT_DIR/Kalima.xcodeproj" ]] \
   || fail "Project not found at $PROJECT_DIR — is the external drive connected?"
 
-DEV_DIR="$(xcode-select -p 2>/dev/null)"
-[[ "$DEV_DIR" == *".app/Contents/Developer"* ]] \
-  || fail "xcode-select points to $DEV_DIR. Run: sudo xcode-select -s /Applications/Xcode.app"
+# Use the full Xcode even when xcode-select points at the Command Line Tools.
+# DEVELOPER_DIR only affects this script — no sudo, no global change.
+if [[ -z "${DEVELOPER_DIR:-}" || "$DEVELOPER_DIR" != *".app/Contents/Developer"* ]]; then
+  DEV_DIR="$(xcode-select -p 2>/dev/null)"
+  if [[ "$DEV_DIR" == *".app/Contents/Developer"* ]]; then
+    export DEVELOPER_DIR="$DEV_DIR"
+  else
+    XCODE_APP=""
+    for candidate in /Applications/Xcode.app /Applications/Xcode*.app "$HOME/Applications/Xcode.app"; do
+      if [[ -d "$candidate/Contents/Developer" ]]; then XCODE_APP="$candidate"; break; fi
+    done
+    if [[ -z "$XCODE_APP" ]]; then
+      XCODE_APP="$(mdfind "kMDItemCFBundleIdentifier == 'com.apple.dt.Xcode'" 2>/dev/null | head -n 1)"
+    fi
+    [[ -n "$XCODE_APP" && -d "$XCODE_APP/Contents/Developer" ]] \
+      || fail "Xcode not found. Install it from the App Store (the Command Line Tools alone can't sign apps)."
+    export DEVELOPER_DIR="$XCODE_APP/Contents/Developer"
+  fi
+fi
+log "Xcode: ${DEVELOPER_DIR%/Contents/Developer}"
 
 # 2. Find the iPhone ─────────────────────────────────────────────────────────
 DEVICES_JSON="$(mktemp)"
@@ -117,8 +135,11 @@ if ! xcodebuild \
       -derivedDataPath "$DERIVED" \
       -allowProvisioningUpdates \
       -allowProvisioningDeviceRegistration \
-      build >> "$LOG" 2>&1; then
-  fail "Build failed — see $LOG"
+      build > "$BUILD_LOG" 2>&1; then
+  ERRORS="$(grep -E "error:|Signing for|requires a provisioning profile|No Account" "$BUILD_LOG" | sort -u | head -n 25)"
+  log "Build errors:"
+  echo "${ERRORS:-(none matched — see $BUILD_LOG)}" | tee -a "$LOG"
+  fail "Build failed — full output in $BUILD_LOG"
 fi
 
 NEW_EXPIRY=$(expiry_epoch "$APP_PATH")
@@ -126,8 +147,12 @@ NEW_EXPIRY=$(expiry_epoch "$APP_PATH")
 
 # 5. Install over Wi-Fi ──────────────────────────────────────────────────────
 log "Installing on ${DEVICE_NAME//_/ }…"
-if ! xcrun devicectl device install app --device "$DEVICE_ID" "$APP_PATH" >> "$LOG" 2>&1; then
-  fail "Couldn't reach the iPhone. Keep it unlocked on the same Wi-Fi and try again."
+INSTALL_OUT="$(xcrun devicectl device install app --device "$DEVICE_ID" "$APP_PATH" 2>&1)"
+INSTALL_STATUS=$?
+echo "$INSTALL_OUT" >> "$LOG"
+if [[ $INSTALL_STATUS -ne 0 ]]; then
+  echo "$INSTALL_OUT" | grep -iE "error|unable|failed" | head -n 5
+  fail "Couldn't install on the iPhone. Keep it unlocked on the same Wi-Fi and try again."
 fi
 
 log "Done ✅"
