@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		3DBE000D2FB1000000000001 /* KalimaWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 3DBE00022FB1000000000001 /* KalimaWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		3D00DE352FA50FCE007A3D69 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -14,27 +18,42 @@
 			remoteGlobalIDString = 3DAD0B3E2F72FDAE000261E9;
 			remoteInfo = Kalima;
 		};
+		3DBE000E2FB1000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 3DAD0B372F72FDAE000261E9 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 3DBE00012FB1000000000001;
+			remoteInfo = KalimaWidgetExtension;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		3DBE000C2FB1000000000001 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				3DBE000D2FB1000000000001 /* KalimaWidgetExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		3D00DE312FA50FCE007A3D69 /* KalimaTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KalimaTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		3DAD0B3F2F72FDAE000261E9 /* Kalima.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Kalima.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		3DBE00022FB1000000000001 /* KalimaWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = KalimaWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		3D00DE3B2FA50FEA007A3D69 /* Exceptions for "Kalima" folder in "Kalima" target */ = {
+		3DBE00052FB1000000000001 /* Exceptions for "KalimaWidget" folder in "KalimaWidgetExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				SRSEngineTests.swift,
+				Info.plist,
 			);
-			target = 3DAD0B3E2F72FDAE000261E9 /* Kalima */;
-		};
-		3D00DE3C2FA50FEA007A3D69 /* Exceptions for "Kalima" folder in "KalimaTests" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				SRSEngineTests.swift,
-			);
-			target = 3D00DE302FA50FCE007A3D69 /* KalimaTests */;
+			target = 3DBE00012FB1000000000001 /* KalimaWidgetExtension */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -46,11 +65,20 @@
 		};
 		3DAD0B412F72FDAE000261E9 /* Kalima */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				3D00DE3B2FA50FEA007A3D69 /* Exceptions for "Kalima" folder in "Kalima" target */,
-				3D00DE3C2FA50FEA007A3D69 /* Exceptions for "Kalima" folder in "KalimaTests" target */,
-			);
 			path = Kalima;
+			sourceTree = "<group>";
+		};
+		3DBE00032FB1000000000001 /* KalimaWidget */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				3DBE00052FB1000000000001 /* Exceptions for "KalimaWidget" folder in "KalimaWidgetExtension" target */,
+			);
+			path = KalimaWidget;
+			sourceTree = "<group>";
+		};
+		3DBE00042FB1000000000001 /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Shared;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -70,6 +98,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		3DBE00072FB1000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -77,6 +112,8 @@
 			isa = PBXGroup;
 			children = (
 				3DAD0B412F72FDAE000261E9 /* Kalima */,
+				3DBE00042FB1000000000001 /* Shared */,
+				3DBE00032FB1000000000001 /* KalimaWidget */,
 				3D00DE322FA50FCE007A3D69 /* KalimaTests */,
 				3DAD0B402F72FDAE000261E9 /* Products */,
 			);
@@ -87,6 +124,7 @@
 			children = (
 				3DAD0B3F2F72FDAE000261E9 /* Kalima.app */,
 				3D00DE312FA50FCE007A3D69 /* KalimaTests.xctest */,
+				3DBE00022FB1000000000001 /* KalimaWidgetExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -124,13 +162,16 @@
 				3DAD0B3B2F72FDAE000261E9 /* Sources */,
 				3DAD0B3C2F72FDAE000261E9 /* Frameworks */,
 				3DAD0B3D2F72FDAE000261E9 /* Resources */,
+				3DBE000C2FB1000000000001 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				3DBE000F2FB1000000000001 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				3DAD0B412F72FDAE000261E9 /* Kalima */,
+				3DBE00042FB1000000000001 /* Shared */,
 			);
 			name = Kalima;
 			packageProductDependencies = (
@@ -138,6 +179,29 @@
 			productName = Kalima;
 			productReference = 3DAD0B3F2F72FDAE000261E9 /* Kalima.app */;
 			productType = "com.apple.product-type.application";
+		};
+		3DBE00012FB1000000000001 /* KalimaWidgetExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3DBE00092FB1000000000001 /* Build configuration list for PBXNativeTarget "KalimaWidgetExtension" */;
+			buildPhases = (
+				3DBE00062FB1000000000001 /* Sources */,
+				3DBE00072FB1000000000001 /* Frameworks */,
+				3DBE00082FB1000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				3DBE00032FB1000000000001 /* KalimaWidget */,
+				3DBE00042FB1000000000001 /* Shared */,
+			);
+			name = KalimaWidgetExtension;
+			packageProductDependencies = (
+			);
+			productName = KalimaWidgetExtension;
+			productReference = 3DBE00022FB1000000000001 /* KalimaWidgetExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -154,6 +218,9 @@
 						TestTargetID = 3DAD0B3E2F72FDAE000261E9;
 					};
 					3DAD0B3E2F72FDAE000261E9 = {
+						CreatedOnToolsVersion = 26.0.1;
+					};
+					3DBE00012FB1000000000001 = {
 						CreatedOnToolsVersion = 26.0.1;
 					};
 				};
@@ -173,6 +240,7 @@
 			projectRoot = "";
 			targets = (
 				3DAD0B3E2F72FDAE000261E9 /* Kalima */,
+				3DBE00012FB1000000000001 /* KalimaWidgetExtension */,
 				3D00DE302FA50FCE007A3D69 /* KalimaTests */,
 			);
 		};
@@ -187,6 +255,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		3DAD0B3D2F72FDAE000261E9 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		3DBE00082FB1000000000001 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -210,6 +285,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		3DBE00062FB1000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -217,6 +299,11 @@
 			isa = PBXTargetDependency;
 			target = 3DAD0B3E2F72FDAE000261E9 /* Kalima */;
 			targetProxy = 3D00DE352FA50FCE007A3D69 /* PBXContainerItemProxy */;
+		};
+		3DBE000F2FB1000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 3DBE00012FB1000000000001 /* KalimaWidgetExtension */;
+			targetProxy = 3DBE000E2FB1000000000001 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -387,6 +474,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Kalima/Kalima.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = D4SLF4Q44J;
@@ -419,6 +507,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Kalima/Kalima.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = D4SLF4Q44J;
@@ -439,6 +528,64 @@
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		3DBE000A2FB1000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = KalimaWidget/KalimaWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = D4SLF4Q44J;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = KalimaWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Kalima;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.shabbirjamal.KalimaWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		3DBE000B2FB1000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = KalimaWidget/KalimaWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = D4SLF4Q44J;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = KalimaWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Kalima;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.shabbirjamal.KalimaWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
@@ -472,6 +619,15 @@
 			buildConfigurations = (
 				3DAD0B4B2F72FDB2000261E9 /* Debug */,
 				3DAD0B4C2F72FDB2000261E9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		3DBE00092FB1000000000001 /* Build configuration list for PBXNativeTarget "KalimaWidgetExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3DBE000A2FB1000000000001 /* Debug */,
+				3DBE000B2FB1000000000001 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -1,77 +1,69 @@
 # Kalima
 
-![Platform](https://img.shields.io/badge/Platform-iOS%2017.0%2B-blue)
-![Framework](https://img.shields.io/badge/Framework-SwiftUI-orange)
-![Database](https://img.shields.io/badge/Database-SwiftData-red)
-![Architecture](https://img.shields.io/badge/Architecture-MVVM-lightgrey)
+An iOS app for learning GRE vocabulary. Add a word (or 10 at a time from the
+built-in GRE list), get its dictionary meaning, its **root words**, three ranked
+**mnemonics**, synonyms, and a GRE-style sentence. Then review it on a
+**FSRS-6** schedule, the same memory model Anki uses.
 
-Kalima is an intelligent vocabulary learning application built to accelerate language acquisition. By combining **Large Language Models (LLMs)** with a **Spaced Repetition System (SRS)**, it eliminates the manual work of creating flashcards and guarantees long-term retention.
+![Platform](https://img.shields.io/badge/iOS-26-blue) ![SwiftUI](https://img.shields.io/badge/UI-SwiftUI-orange) ![SwiftData](https://img.shields.io/badge/Data-SwiftData-red)
 
----
+## What it does
 
-## Core Technologies & Integrations
+| | |
+|---|---|
+| **Review** | FSRS-6 scheduling, target recall you choose (default 90%), learning steps inside the session, undo, next interval shown on each button |
+| **GRE focus** | Test date + target word count → daily pace; no word is scheduled after test day; meaning groups for Sentence Equivalence |
+| **Roots** | Etymology from Merriam-Webster, broken into prefix/root/suffix by AI; "same root" families |
+| **Mnemonics** | One AI call per word → 3 typed mnemonics (sound-alike, root, story, link), pin your favourite |
+| **Hard words** | Detected from difficulty + lapses; shown on the dashboard and in a home/lock-screen widget |
+| **Sync** | Firebase REST (no SDK). Only changed words upload |
 
-| Technology | Purpose | Implementation Details |
-| :--- | :--- | :--- |
-| **Gemini & Groq** | Automated Context | Automatically generates detailed meanings, synonyms, antonyms, and memorable custom mnemonics for new words. |
-| **ElevenLabs** | Premium TTS | Generates highly natural, human-like voice pronunciations (fallback to Apple AVSpeechSynthesizer if offline). |
-| **DictionaryAPI** | Data Verification | Provides structured fallback linguistic data. |
-| **Firebase REST** | Backend Sync | Secure cloud syncing across devices using Identity Toolkit & Firestore without bloated SDKs. |
+All APIs are free tiers: Merriam-Webster, Groq, Gemini (optional fallback), ElevenLabs (optional).
 
-> **Note:** API Keys are protected via `.gitignore`. You must provide your own `GoogleService-Info.plist` and configure AI tokens in the app settings.
+## Run it
 
----
+1. Open `Kalima.xcodeproj` in Xcode 26.
+2. Put your `GoogleService-Info.plist` in `Kalima/` (git-ignored).
+3. Select your Personal Team for both targets (**Kalima** and **KalimaWidgetExtension**) under *Signing & Capabilities*.
+4. Run on your iPhone. In the app's Settings, add a free **Groq** key and a **Merriam-Webster** key.
 
-## The Spaced Repetition Engine
+**Free Apple account?** Apps expire after 7 days. Run `bash scripts/install-auto-refresh.sh` once and your Mac reinstalls Kalima over Wi-Fi every day. See [docs/SIDELOADING.md](docs/SIDELOADING.md).
 
-Kalima does not use standard spaced repetition. It utilizes a heavily customized, SM-2 derived algorithm. The engine schedules reviews exactly when you are most likely to forget a word, dynamically adapting to your memory performance.
+## Project layout
 
-### Rating Impact Table
-
-When reviewing a flashcard, the grade you assign strictly controls the algorithm's mathematical response:
-
-| Rating | Scenario | Interval Change | Ease Factor (`e`) |
-| :--- | :--- | :--- | :--- |
-| 🔴 **Again** | Forgot the word | Drops to Relearning queue (mins) | Penalized (`e - 0.20`) |
-| 🟠 **Hard** | Difficult to recall | `Interval * 1.2` | Penalized (`e - 0.15`) |
-| 🟢 **Good** | Normal recall | `Interval * e` | **Unchanged** |
-| 🔵 **Easy** | Instant recall | `Interval * e * 1.3` (Bonus) | Boosted (`e + 0.15`) |
-
-*A global **Fuzz Factor** (±5%) is applied to all intervals to prevent clustered review spikes in the future.*
-
-### Algorithm Workflow
-
-The algorithm state machine smoothly transitions cards from short-term memory (minutes) to long-term memory (days):
-
-```mermaid
-graph TD
-    %% Styling
-    classDef default fill:#f9f9f9,stroke:#333,stroke-width:2px,color:#000;
-    classDef new fill:#d1e8ff,stroke:#005bb5,stroke-width:2px,color:#000;
-    classDef learning fill:#fff3cd,stroke:#b58105,stroke-width:2px,color:#000;
-    classDef review fill:#d4edda,stroke:#28a745,stroke-width:2px,color:#000;
-    classDef relearning fill:#f8d7da,stroke:#dc3545,stroke-width:2px,color:#000;
-
-    %% Nodes
-    A(["New Card"]):::new -->|"Review"| B{"Learning Phase<br>(1m, 10m)"}:::learning
-    
-    B -->|"Again"| B
-    B -->|"Good"| B
-    
-    B -->|"Graduate"| C{"Review Phase<br>(Daily Intervals)"}:::review
-    B -->|"Easy"| C
-    
-    C -->|"Good / Easy / Hard"| C
-    
-    C -->|"Again"| D{"Relearning Phase<br>(10m)"}:::relearning
-    
-    D -->|"Graduate / Easy"| C
-    D -->|"Again"| D
+```
+Kalima/                 the app target
+  App/                  entry point, root view
+  Models/               SwiftData models (Word, ReviewLog, Deck) + WordFactory
+  Scheduling/           FSRS-6, SRSEngine bridge, StudyPlanner, StudySettings
+  Services/
+    AI/                 Groq, Gemini, WordEnrichmentService, backfill
+    Dictionary/         Merriam-Webster + Free Dictionary, GRE word list
+    Cloud/              Firebase auth/sync, Firestore encoding, key encryption
+    Audio/              pronunciation (cached)
+    System/             widget publishing, signing expiry, data migration
+  Features/             one folder per screen: Dashboard, Review, AddWord,
+                        WordDetail, Explore, Settings, Auth
+  UI/                   reusable components (chips, flow layout, cards)
+Shared/                 code compiled into both the app and the widget
+KalimaWidget/           the Hard Words widget extension
+KalimaTests/            unit tests (FSRS checked against py-fsrs numbers)
+scripts/                auto-refresh + one-time cleanup scripts
+docs/                   developer notes
 ```
 
-## Project Setup
+Xcode uses **folder-synced groups**: drop a file into a folder and it joins that
+folder's target. Code needed by both the app and the widget goes in `Shared/`.
 
-1. Clone the repository.
-2. Download your `GoogleService-Info.plist` from the Firebase Console and place it in the `Kalima` directory (ensure it is added to your Xcode target).
-3. Build and run on an iOS 17.0+ Simulator or Device.
-4. **Configure AI Keys**: You can either input your API keys directly into the app's Settings menu, or for development, create a `Secrets.plist` file in your Xcode project with the keys `GEMINI_API_KEY`, `GROQ_API_KEY`, `ELEVENLABS_API_KEY`, and `MW_API_KEY`. This file is git-ignored to prevent accidental commits.
+## Developer docs
+
+- [Architecture](docs/ARCHITECTURE.md): how the pieces fit, data flow, where to add things
+- [Scheduling](docs/SCHEDULING.md): FSRS-6, study day, session queue, hard words
+- [Enrichment](docs/ENRICHMENT.md): dictionary, roots, mnemonic prompt, free API limits
+- [Widget](docs/WIDGET.md): App Group snapshot, intents, troubleshooting
+- [Sideloading](docs/SIDELOADING.md): beating the 7-day limit without paying
+
+## Tests
+
+`⌘U` in Xcode. `SRSEngineTests` checks the Swift FSRS port against reference
+values from py-fsrs 6.1.0.
