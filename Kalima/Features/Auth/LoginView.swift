@@ -14,64 +14,59 @@ struct LoginView: View {
     private let callbackScheme = "com.googleusercontent.apps.288856934868-tsq7vcs0qgsu42e70lq787hscmqu7r8e"
 
     var body: some View {
-        VStack(spacing: 30) {
-            Spacer()
+        VStack(spacing: 0) {
+            Spacer(minLength: 40)
 
-            VStack(spacing: 16) {
-                ZStack {
-                    Circle()
-                        .fill(Color.theme.gradient)
-                        .frame(width: 100, height: 100)
-                    Image(systemName: "books.vertical.fill")
-                        .font(.system(size: 50))
-                        .foregroundColor(.black)
+            VStack(spacing: 20) {
+                BrandMark(size: 112)
+                    .shadow(color: Color.theme.opacity(0.35), radius: 20, x: 0, y: 12)
+                Wordmark(size: 54)
+                VStack(spacing: 8) {
+                    Text("Words that stay with you")
+                        .font(.serif(.title3, weight: .regular))
+                    Text("Roots, mnemonics and spaced review for the GRE.")
+                        .font(.subheadline)
+                        .foregroundStyle(Color.ink2)
                 }
-                Text("kalima")
-                    .font(.system(size: 48, weight: .bold, design: .serif))
-                Text("Master your vocabulary with AI & Cloud sync")
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal)
-            }
-
-            Spacer()
-
-            if isLoading {
-                ProgressView("Signing you in...")
-                    .padding()
-            } else {
-                Button(action: startGoogleSignIn) {
-                    HStack(spacing: 12) {
-                        Image(systemName: "person.crop.circle.badge.plus")
-                        Text("Sign in with Google")
-                    }
-                    .font(.headline)
-                    .foregroundColor(.white)
-                    .padding()
-                    .frame(maxWidth: .infinity)
-                    .background(Color.black)
-                    .cornerRadius(12)
-                }
-                .padding(.horizontal, 40)
-            }
-
-            if let error = errorMessage {
-                Text(error)
-                    .font(.caption)
-                    .foregroundColor(.red)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal)
-            }
-
-            Text("By signing in, your words and progress will be protected in the cloud.")
-                .font(.caption2)
-                .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)
-                .padding(.horizontal, 40)
+                .padding(.horizontal, 32)
+            }
 
-            Spacer()
+            Spacer(minLength: 40)
+
+            VStack(spacing: 14) {
+                if isLoading {
+                    ProgressView("Signing you in…")
+                        .frame(height: 54)
+                } else {
+                    // Ink on paper: black in light mode, off-white in dark mode.
+                    Button(action: startGoogleSignIn) {
+                        Text("Sign in with Google")
+                            .font(.headline)
+                            .foregroundStyle(Color.page)
+                            .frame(maxWidth: .infinity, minHeight: 54)
+                            .background(Color.ink, in: RoundedRectangle(cornerRadius: Radius.block, style: .continuous))
+                    }
+                    .buttonStyle(.pressable)
+                }
+
+                if let error = errorMessage {
+                    Text(error)
+                        .font(.footnote)
+                        .foregroundStyle(Tone.red.ink)
+                        .multilineTextAlignment(.center)
+                }
+
+                Text("Signing in backs up your words and progress, so nothing is lost when you reinstall.")
+                    .font(.caption)
+                    .foregroundStyle(Color.ink2)
+                    .multilineTextAlignment(.center)
+            }
+            .padding(.horizontal, 32)
+            .padding(.bottom, 32)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .pageBackground()
     }
 
     // ─────────────────────────────────────────────
@@ -114,7 +109,7 @@ struct LoginView: View {
                 // User cancelled — silently ignore
                 if let err = error as? ASWebAuthenticationSessionError, err.code == .canceledLogin { return }
                 if let err = error {
-                    errorMessage = "Sign-in failed: \(err.localizedDescription)"
+                    errorMessage = "Couldn't sign in: \(err.localizedDescription)"
                     return
                 }
 
@@ -122,7 +117,7 @@ struct LoginView: View {
                 guard let callbackURL = callbackURL,
                       let code = URLComponents(url: callbackURL, resolvingAgainstBaseURL: false)?
                           .queryItems?.first(where: { $0.name == "code" })?.value else {
-                    errorMessage = "No authorization code returned."
+                    errorMessage = "Google didn't return a sign-in code. Please try again."
                     return
                 }
 
@@ -187,7 +182,7 @@ struct LoginView: View {
             )
 
         } catch {
-            errorMessage = "Sign-in failed: \(error.localizedDescription)"
+            errorMessage = "Couldn't sign in: \(error.localizedDescription)"
             isLoading = false
         }
     }

@@ -51,7 +51,8 @@ unsynced edits. Encoding lives in `Services/Cloud/Word+Firestore.swift`.
 | You want to… | Put it in |
 |---|---|
 | a new screen | `Features/<Name>/` (view + its view model) |
-| a reusable view | `UI/Components.swift` |
+| a reusable view | `UI/Components.swift` (check `docs/BRAND.md` first: it may exist) |
+| a colour, corner size or button style | `UI/Theme.swift` (never a raw system colour in a screen) |
 | a new API | `Services/<Area>/` |
 | scheduling logic | `Scheduling/` (keep `FSRS.swift` pure Foundation) |
 | something the widget also needs | `Shared/` |

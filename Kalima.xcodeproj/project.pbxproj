@@ -480,6 +480,7 @@
 				DEVELOPMENT_TEAM = D4SLF4Q44J;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = kalima;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -513,6 +514,7 @@
 				DEVELOPMENT_TEAM = D4SLF4Q44J;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = kalima;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -544,7 +546,7 @@
 				DEVELOPMENT_TEAM = D4SLF4Q44J;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = KalimaWidget/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Kalima;
+				INFOPLIST_KEY_CFBundleDisplayName = kalima;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -573,7 +575,7 @@
 				DEVELOPMENT_TEAM = D4SLF4Q44J;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = KalimaWidget/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Kalima;
+				INFOPLIST_KEY_CFBundleDisplayName = kalima;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

@@ -1,5 +1,19 @@
 # Changelog
 
+## v2.1 — one look (Oct 2026)
+
+**Design**
+- One set of colours, corners, type and components across every screen (`UI/Theme.swift`, `UI/Components.swift`, guide in `docs/BRAND.md`).
+- Warm paper background with white, hairline-bordered cards. Three corner sizes instead of seven.
+- Review card redesigned: the word sits in the middle of a real card, and the answer opens inside the same card. Rating buttons are calm tints with readable labels and the interval written out ("6 days"); white on green and orange was 2.2:1.
+- Dashboard: "kalima." header with a search field, the word list in one card, words always in serif.
+- All coloured text now passes 4.5:1 contrast. Fixed-size labels and the dark-only toast now follow Dynamic Type and dark mode.
+
+**GRE sense**
+- The GRE sense is labelled on the review card and the word page.
+- Saving a word before the AI finishes (or when it hits the free limit) no longer loses the GRE sense, roots and mnemonics: they finish in the background.
+- Root-family words on the word page can be tapped to add them.
+
 ## v2 — GRE edition (Oct 2026)
 
 **Fixes**

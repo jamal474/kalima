@@ -57,6 +57,10 @@ struct DashboardView: View {
         NavigationStack(path: $path) {
             ScrollView {
                 LazyVStack(spacing: 16) {
+                    VStack(spacing: 8) {
+                        header
+                        searchField
+                    }
                     if searchText.isEmpty {
                         overview
                     }
@@ -64,16 +68,14 @@ struct DashboardView: View {
                     Color.clear.frame(height: 90)   // room for the + button
                 }
                 .padding(.horizontal, 16)
-                .padding(.top, 4)
             }
-            .background(Color(uiColor: .systemGroupedBackground))
+            .scrollDismissesKeyboard(.immediately)
+            .pageBackground()
             .navigationTitle("kalima")
-            .searchable(text: $searchText, prompt: "Search words, meanings, roots")
+            // The wordmark header replaces the bar here; pushed pages keep theirs.
+            .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Word.self) { WordDetailView(word: $0) }
             .overlay(alignment: .bottomTrailing) { addButton }
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { profileButton }
-            }
             .sheet(item: $sheet, onDismiss: afterSheet) { sheet in
                 switch sheet {
                 case .review(let extra): ReviewSessionView(mode: .scheduled(extraNew: extra))
@@ -174,63 +176,118 @@ struct DashboardView: View {
     @ViewBuilder
     private var wordList: some View {
         if !allWords.isEmpty {
-            WordListHeader(filter: $filter, count: filteredWords.count)
-            if filteredWords.isEmpty {
-                ContentUnavailableView.search(text: searchText)
-                    .padding(.vertical, 30)
+            let words = filteredWords
+            WordListHeader(filter: $filter, count: words.count)
+            if words.isEmpty {
+                if searchText.isEmpty {
+                    Text("No words here yet.")
+                        .font(.subheadline)
+                        .foregroundStyle(Color.ink2)
+                        .padding(.vertical, 24)
+                } else {
+                    ContentUnavailableView.search(text: searchText)
+                        .padding(.vertical, 30)
+                }
             } else {
-                ForEach(filteredWords) { word in
-                    NavigationLink(value: word) {
-                        WordRow(word: word)
-                    }
-                    .buttonStyle(.plain)
-                    .contextMenu {
-                        Button(role: .destructive) { wordToDelete = word } label: {
-                            Label("Delete", systemImage: "trash")
+                // One card holding every row.
+                let shape = RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+                LazyVStack(spacing: 0) {
+                    ForEach(Array(words.enumerated()), id: \.element.id) { index, word in
+                        NavigationLink(value: word) {
+                            WordRow(word: word, showsSeparator: index > 0)
+                        }
+                        .buttonStyle(.plain)
+                        .contextMenu {
+                            Button(role: .destructive) { wordToDelete = word } label: {
+                                Label("Delete", systemImage: "trash")
+                            }
                         }
                     }
                 }
+                .background(Color.card, in: shape)
+                .overlay(shape.strokeBorder(Color.hairline, lineWidth: 1))
             }
         }
     }
 
     // MARK: Pieces
 
+    /// "kalima." and the profile button, in place of a navigation bar.
+    private var header: some View {
+        HStack {
+            Wordmark(size: 36)
+            Spacer()
+            profileButton
+        }
+        .padding(.top, 8)
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(Color.ink2)
+            TextField("Search words, meanings, roots", text: $searchText)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .submitLabel(.search)
+            if !searchText.isEmpty {
+                Button {
+                    searchText = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(Color.ink2)
+                        .frame(width: 32, height: 32)
+                }
+                .buttonStyle(.pressable)
+                .accessibilityLabel("Clear search")
+            }
+        }
+        .padding(.horizontal, 12)
+        .frame(minHeight: 44)
+        .background(Color.field, in: RoundedRectangle(cornerRadius: Radius.block, style: .continuous))
+    }
+
     private var addButton: some View {
         Button {
             sheet = .addWord("")
         } label: {
             Image(systemName: "plus")
-                .font(.title.weight(.bold))
-                .foregroundColor(.black)
-                .padding(20)
-                .background(Color.theme)
-                .clipShape(Circle())
-                .shadow(color: .black.opacity(0.3), radius: 6, x: 0, y: 3)
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(Color.black)
+                .frame(width: 60, height: 60)
+                .background(Color.theme, in: Circle())
+                .shadow(color: Color.black.opacity(0.18), radius: 12, x: 0, y: 6)
         }
-        .padding(.trailing, 24)
-        .padding(.bottom, 24)
+        .buttonStyle(.pressable)
+        .padding(.trailing, 20)
+        .padding(.bottom, 20)
         .accessibilityLabel("Add a word")
     }
 
     private var profileButton: some View {
         Button { sheet = .settings } label: {
-            if let url = auth.profileImageURL {
-                AsyncImage(url: url) { image in
-                    image.resizable().scaledToFill()
-                } placeholder: {
-                    Image(systemName: "person.circle.fill").resizable().foregroundColor(.gray.opacity(0.5))
+            Group {
+                if let url = auth.profileImageURL {
+                    AsyncImage(url: url) { image in
+                        image.resizable().scaledToFill()
+                    } placeholder: {
+                        Image(systemName: "person.crop.circle")
+                            .resizable()
+                            .foregroundStyle(Color.ink2)
+                    }
+                    .frame(width: 34, height: 34)
+                    .clipShape(Circle())
+                } else {
+                    Image(systemName: "person.crop.circle")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 30, height: 30)
+                        .foregroundStyle(Color.themeInk)
                 }
-                .frame(width: 32, height: 32)
-                .clipShape(Circle())
-            } else {
-                Image(systemName: "person.circle.fill")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 32, height: 32)
-                    .foregroundColor(.theme)
             }
+            .frame(width: 44, height: 44)
         }
+        .buttonStyle(.pressable)
         .accessibilityLabel("Settings")
     }
 
@@ -304,7 +361,7 @@ enum DashboardSheet: Identifiable {
 
 enum WordFilter: String, CaseIterable, Identifiable {
     case all = "All", hard = "Hard", due = "Due", new = "New", learning = "Learning", mastered = "Mastered",
-         leech = "Leeches", noun = "Noun", verb = "Verb", adjective = "Adjective", adverb = "Adverb"
+         leech = "Stuck", noun = "Noun", verb = "Verb", adjective = "Adjective", adverb = "Adverb"
 
     var id: String { rawValue }
 

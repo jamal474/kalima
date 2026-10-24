@@ -252,10 +252,10 @@ struct HardWordsWidgetView: View {
         VStack(alignment: .leading, spacing: 6) {
             label
             Spacer(minLength: 0)
-            Text(family == .accessoryInline ? "Kalima: no hard words yet" : "No hard words yet")
+            Text(family == .accessoryInline ? "kalima: no hard words yet" : "No hard words yet")
                 .font(.headline)
             if family != .accessoryInline {
-                Text(entry.dueCount > 0 ? "\(entry.dueCount) cards due — open Kalima to review."
+                Text(entry.dueCount > 0 ? "\(entry.dueCount) words due — open kalima to review."
                                         : "Words you miss will show up here.")
                     .font(.caption)
                     .foregroundStyle(.secondary)

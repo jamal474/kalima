@@ -31,4 +31,10 @@ for name in "${OLD_FILES[@]}"; do
     echo "kept $file (not a stub — check it by hand)"
   fi
 done
+# The old AccentColor set pointed at a PNG; it's now a real colour.
+if [[ -f "Kalima/Assets.xcassets/AccentColor.colorset/MainIcon.png" ]]; then
+  git rm -q --cached "Kalima/Assets.xcassets/AccentColor.colorset/MainIcon.png" 2>/dev/null || true
+  rm -f "Kalima/Assets.xcassets/AccentColor.colorset/MainIcon.png"
+  echo "removed Kalima/Assets.xcassets/AccentColor.colorset/MainIcon.png"
+fi
 echo "Done. Commit with: git add -A && git commit -m 'Reorganise project folders'"

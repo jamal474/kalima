@@ -2,20 +2,7 @@ import SwiftUI
 import Charts
 
 // Cards shown on the dashboard. Each is a plain view fed by DashboardView.
-
-private struct CardBackground: ViewModifier {
-    func body(content: Content) -> some View {
-        content
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(uiColor: .secondarySystemGroupedBackground))
-            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-    }
-}
-
-extension View {
-    func dashboardCard() -> some View { modifier(CardBackground()) }
-}
+// They all use the shared card surface and header (UI/Theme.swift, UI/Components.swift).
 
 // MARK: - Today
 
@@ -30,90 +17,61 @@ struct TodayCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Today").font(.title2.bold())
+                Text("Today").brandHeading(.title2)
                 Spacer()
-                Text(Date(), format: .dateTime.weekday(.wide).day().month())
+                Text(Date(), format: .dateTime.weekday(.wide).day().month(.wide))
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.ink2)
             }
 
             if counts.total > 0 {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text("\(counts.total)")
-                        .font(.system(size: 44, weight: .bold, design: .rounded))
-                    Text(counts.total == 1 ? "card" : "cards")
-                        .font(.title3)
-                        .foregroundStyle(.secondary)
+                        .font(.system(size: 52, weight: .bold, design: .serif))
+                    Text(counts.total == 1 ? "word" : "words")
+                        .font(.body)
+                        .foregroundStyle(Color.ink2)
                     Spacer()
-                    Label("~\(counts.estimatedMinutes) min", systemImage: "clock")
+                    Label("about \(counts.estimatedMinutes) min", systemImage: "clock")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.ink2)
                 }
 
-                HStack(spacing: 8) {
-                    CountPill(title: "New", count: counts.new, color: .theme)
-                    CountPill(title: "Learning", count: counts.learning, color: .orange)
-                    CountPill(title: "Review", count: counts.review, color: .green)
-                }
+                StatStrip(items: [
+                    StatItem(value: "\(counts.new)", label: "New", color: Tone.blue.ink),
+                    StatItem(value: "\(counts.learning)", label: "Learning", color: Tone.orange.ink),
+                    StatItem(value: "\(counts.review)", label: "Review", color: Tone.green.ink),
+                ])
 
-                Button(action: onStart) {
-                    Text("Start review")
-                        .font(.headline)
-                        .foregroundColor(.black)
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(Color.theme)
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                }
+                Button("Start review", action: onStart)
+                    .buttonStyle(.primaryAction)
             } else if isEmptyCollection {
-                Text("Add your first word with the + button, or add 10 words from the GRE list below.")
+                Text("Add your first word with +, or add 10 from the GRE list below.")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.ink2)
             } else {
                 HStack(spacing: 12) {
                     Image(systemName: "checkmark.seal.fill")
-                        .font(.system(size: 36))
-                        .foregroundStyle(.green)
+                        .font(.system(size: 34))
+                        .foregroundStyle(Tone.green.ink)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("All caught up").font(.headline)
+                        StopHeadline(text: "All caught up", font: .serif(.title3))
                         if let nextDue {
-                            Text("Next card \(nextDue, format: .relative(presentation: .named))")
+                            Text("Next review \(nextDue, format: .relative(presentation: .named))")
                                 .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color.ink2)
                         }
                     }
                 }
                 if newWaiting > 0 {
                     Button(action: onExtraNew) {
-                        Label("Learn 5 more new words", systemImage: "plus.circle")
+                        Label("Learn 5 more today", systemImage: "plus")
                     }
-                    .buttonStyle(.bordered)
-                    .tint(.theme)
+                    .buttonStyle(.secondaryAction)
                 }
             }
         }
-        .dashboardCard()
-    }
-}
-
-struct CountPill: View {
-    let title: String
-    let count: Int
-    let color: Color
-
-    var body: some View {
-        VStack(spacing: 2) {
-            Text("\(count)")
-                .font(.headline.monospacedDigit())
-                .foregroundStyle(color)
-            Text(title)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 8)
-        .background(color.opacity(0.10))
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .cardSurface()
     }
 }
 
@@ -128,13 +86,11 @@ struct WeekCard: View {
     private var studiedCount: Int { stats.studiedDayKeysThisWeek.count }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text("This week").font(.headline)
-                Spacer()
-                Text("\(studiedCount)/\(goal) days")
-                    .font(.subheadline.bold())
-                    .foregroundStyle(studiedCount >= goal ? Color.green : Color.secondary)
+        VStack(alignment: .leading, spacing: 14) {
+            CardHeader("This week") {
+                Text("\(studiedCount) of \(goal) days")
+                    .fontWeight(.semibold)
+                    .foregroundStyle(studiedCount >= goal ? Tone.green.ink : Color.ink2)
             }
 
             HStack(spacing: 0) {
@@ -144,38 +100,43 @@ struct WeekCard: View {
                     VStack(spacing: 6) {
                         ZStack {
                             Circle()
-                                .fill(studied ? Color.theme : Color.gray.opacity(0.18))
-                                .frame(width: 30, height: 30)
+                                .fill(studied ? Color.theme : Color.sunken)
+                                .frame(width: 32, height: 32)
                             if studied {
                                 Image(systemName: "checkmark")
                                     .font(.caption.bold())
-                                    .foregroundStyle(.black)
+                                    .foregroundStyle(Color.black)
                             }
                             if isToday {
                                 Circle()
                                     .stroke(Color.theme, lineWidth: 2)
-                                    .frame(width: 36, height: 36)
+                                    .frame(width: 38, height: 38)
                             }
                         }
-                        .frame(width: 38, height: 38)
+                        .frame(width: 40, height: 40)
                         Text(stats.weekDayLabels.indices.contains(index) ? stats.weekDayLabels[index] : "")
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
+                            .font(.caption)
+                            .fontWeight(isToday ? Font.Weight.semibold : Font.Weight.regular)
+                            .foregroundStyle(isToday ? Color.primary : Color.ink2)
                     }
                     .frame(maxWidth: .infinity)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(studied ? "Studied" : "Not studied")
                 }
             }
 
-            Divider()
-
-            HStack {
-                Metric(value: "\(stats.streak)", label: "day streak", systemImage: "flame.fill", color: .orange)
+            HStack(alignment: .top) {
+                Metric(value: "\(stats.streak)", label: "day streak", systemImage: "flame.fill", color: Tone.orange.ink)
                 Metric(value: stats.retention30d.map { "\(Int(($0 * 100).rounded()))%" } ?? "—",
-                       label: "recall · 30d", systemImage: "brain.head.profile", color: .purple)
-                Metric(value: "\(mastered)", label: "of \(total) mastered", systemImage: "checkmark.seal.fill", color: .green)
+                       label: "recall, 30 days", systemImage: "waveform.path.ecg", color: Tone.purple.ink)
+                Metric(value: "\(mastered)", label: "of \(total) mastered", systemImage: "checkmark.circle", color: Tone.green.ink)
+            }
+            .padding(.top, 12)
+            .overlay(alignment: .top) {
+                Rectangle().fill(Color.hairline).frame(height: 1)
             }
         }
-        .dashboardCard()
+        .cardSurface()
     }
 }
 
@@ -187,11 +148,16 @@ struct Metric: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 4) {
-                Image(systemName: systemImage).font(.caption).foregroundStyle(color)
-                Text(value).font(.headline.monospacedDigit())
+            HStack(spacing: 5) {
+                Image(systemName: systemImage)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(color)
+                Text(value)
+                    .font(.headline.monospacedDigit())
             }
-            Text(label).font(.caption2).foregroundStyle(.secondary)
+            Text(label)
+                .font(.caption)
+                .foregroundStyle(Color.ink2)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -215,58 +181,51 @@ struct GoalCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Label("GRE goal", systemImage: "graduationcap.fill")
-                    .font(.headline)
-                Spacer()
+            CardHeader("GRE goal", systemImage: "graduationcap.fill", tone: .blue) {
                 if let days = daysUntilTest {
                     Text("\(days) days left")
-                        .font(.subheadline.bold())
-                        .foregroundStyle(days < 30 ? Color.orange : Color.secondary)
+                        .fontWeight(days < 30 ? Font.Weight.semibold : Font.Weight.regular)
+                        .foregroundStyle(days < 30 ? Tone.orange.ink : Color.ink2)
                 }
             }
 
             VStack(alignment: .leading, spacing: 6) {
                 ProgressView(value: fraction)
-                    .tint(.theme)
+                    .tint(Color.theme)
                 Text("\(started) of \(target) words started")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.footnote)
+                    .foregroundStyle(Color.ink2)
             }
 
             if let required = requiredPerDay {
                 let onPace = currentPerDay >= required
                 Label(onPace
-                      ? "On pace: you need \(required) new words a day and you're set to \(currentPerDay)."
-                      : "Behind pace: raise new words to \(required) a day in Settings to finish 2 weeks early.",
+                      ? "On pace. You need \(required) new words a day and you're set to \(currentPerDay)."
+                      : "Behind pace. Set new words to \(required) a day in Settings to finish two weeks early.",
                       systemImage: onPace ? "checkmark.circle" : "exclamationmark.triangle")
-                    .font(.footnote)
-                    .foregroundStyle(onPace ? Color.green : Color.orange)
+                    .font(.subheadline)
+                    .foregroundStyle(onPace ? Tone.green.ink : Tone.orange.ink)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
                 Text("Set your test date in Settings to see the daily pace you need.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .font(.subheadline)
+                    .foregroundStyle(Color.ink2)
             }
 
             if remainingInList > 0 && newWaiting < 30 {
-                HStack {
+                HStack(spacing: 12) {
                     Button(action: onAddGRE) {
-                        Label(isAdding ? "Adding…" : "Add 10 GRE words", systemImage: "text.badge.plus")
+                        Label(isAdding ? "Adding…" : "Add 10 GRE words", systemImage: "plus")
                     }
-                    .buttonStyle(.bordered)
-                    .tint(.theme)
+                    .buttonStyle(.secondaryAction)
                     .disabled(isAdding)
-                    Spacer()
-                    if let addProgress {
-                        Text(addProgress).font(.caption).foregroundStyle(.secondary)
-                    } else {
-                        Text("\(remainingInList) left in the list").font(.caption).foregroundStyle(.secondary)
-                    }
+                    Text(addProgress ?? "\(remainingInList) left in the list")
+                        .font(.footnote)
+                        .foregroundStyle(Color.ink2)
                 }
             }
         }
-        .dashboardCard()
+        .cardSurface()
     }
 }
 
@@ -288,29 +247,29 @@ struct ForecastCard: View {
         }
     }
 
+    private var total: Int { forecast.reduce(0) { $0 + $1.count } }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("Next 7 days").font(.headline)
-                Spacer()
-                Text("\(forecast.reduce(0) { $0 + $1.count }) reviews")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 12) {
+            CardHeader("Next 7 days") {
+                Text("\(total) reviews")
             }
             Chart(bars) { bar in
                 BarMark(x: .value("Day", bar.label), y: .value("Reviews", bar.count))
-                    .foregroundStyle(bar.id == 0 ? Color.orange : Color.theme)
-                    .cornerRadius(4)
+                    .foregroundStyle(bar.id == 0 ? Color.themeInk : Color.theme.opacity(0.45))
+                    .cornerRadius(6)
                     .annotation(position: .top) {
                         if bar.count > 0 {
-                            Text("\(bar.count)").font(.caption2).foregroundStyle(.secondary)
+                            Text("\(bar.count)")
+                                .font(.caption2)
+                                .foregroundStyle(Color.ink2)
                         }
                     }
             }
             .chartYAxis(.hidden)
             .frame(height: 110)
         }
-        .dashboardCard()
+        .cardSurface()
     }
 }
 
@@ -322,14 +281,10 @@ struct HardWordsStrip: View {
     let onPractice: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Label("Hard words", systemImage: "flame.fill")
-                    .font(.headline)
-                    .foregroundStyle(.orange)
-                Spacer()
+        VStack(alignment: .leading, spacing: 12) {
+            CardHeader("Hard words", systemImage: "flame.fill", tone: .red) {
                 Button("Practice", action: onPractice)
-                    .font(.subheadline.bold())
+                    .buttonStyle(.quietAction)
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
@@ -337,34 +292,34 @@ struct HardWordsStrip: View {
                         Button { onOpen(word) } label: {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(word.term)
-                                    .font(.headline)
-                                    .foregroundStyle(.primary)
+                                    .font(.serif(.headline))
+                                    .foregroundStyle(Color.primary)
+                                    .lineLimit(1)
                                 Text(word.headlineMeaning)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .font(.footnote)
+                                    .foregroundStyle(Color.ink2)
                                     .lineLimit(2)
                                     .multilineTextAlignment(.leading)
                                 Spacer(minLength: 0)
                                 if word.lapses > 0 {
-                                    Text("forgot \(word.lapses)×")
-                                        .font(.caption2.bold())
-                                        .foregroundStyle(.red)
+                                    TagView("Forgot \(word.lapses)×", tone: .red)
                                 }
                             }
-                            .frame(width: 150, height: 96, alignment: .topLeading)
+                            .frame(width: 150, height: 104, alignment: .topLeading)
                             .padding(12)
-                            .background(Color.orange.opacity(0.08))
-                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .background(Color.sunken, in: RoundedRectangle(cornerRadius: Radius.block, style: .continuous))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.pressable)
                     }
                 }
             }
-            Text("Also on your home screen: long-press it → Edit → add the Kalima “Hard Words” widget.")
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
+            .scrollClipDisabled()
+            Text("Keep these in sight with the kalima widget: long-press the home screen, then Edit, then Add Widget.")
+                .font(.caption)
+                .foregroundStyle(Color.ink2)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .dashboardCard()
+        .cardSurface()
     }
 }
 
@@ -375,20 +330,22 @@ struct ExploreRow: View {
         HStack(spacing: 12) {
             Image(systemName: "leaf.fill")
                 .font(.title3)
-                .foregroundStyle(.orange)
-                .frame(width: 36, height: 36)
-                .background(Color.orange.opacity(0.12))
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .foregroundStyle(Tone.orange.ink)
+                .frame(width: 40, height: 40)
+                .background(Tone.orange.fill, in: RoundedRectangle(cornerRadius: Radius.block, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
-                Text("Roots & meaning groups").font(.headline)
-                Text("Learn words in families — great for Sentence Equivalence")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Text("Roots and meaning groups").brandHeading()
+                Text("Learn words in families, the way Sentence Equivalence tests them")
+                    .font(.footnote)
+                    .foregroundStyle(Color.ink2)
+                    .multilineTextAlignment(.leading)
             }
-            Spacer()
-            Image(systemName: "chevron.right").foregroundStyle(.tertiary)
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Color.ink2)
         }
-        .dashboardCard()
+        .cardSurface()
     }
 }
 
@@ -400,20 +357,20 @@ struct SigningBanner: View {
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(.orange)
+                .foregroundStyle(Tone.orange.ink)
             VStack(alignment: .leading, spacing: 4) {
                 Text("App signing ends \(expiry, format: .relative(presentation: .named))")
                     .font(.subheadline.bold())
-                Text("Keep your Mac awake on the same Wi-Fi so the auto-refresh can reinstall Kalima, or plug in and press Run in Xcode. Your words are safe either way.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Tone.orange.ink)
+                Text("Keep your Mac awake on the same Wi-Fi so the auto-refresh can reinstall kalima, or plug in and press Run in Xcode. Your words are safe either way.")
+                    .font(.footnote)
+                    .foregroundStyle(Color.ink2)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(14)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.orange.opacity(0.12))
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(Tone.orange.fill, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
     }
 }
 
@@ -425,73 +382,83 @@ struct WordListHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Your words (\(count))")
-                .font(.title3.bold())
-                .padding(.top, 6)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text("Your words").brandHeading(.title2)
+                Text("\(count)")
+                    .font(.subheadline)
+                    .foregroundStyle(Color.ink2)
+            }
+            .padding(.top, 8)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(WordFilter.allCases) { item in
+                        let selected = filter == item
                         Button {
                             withAnimation(.snappy) { filter = item }
                         } label: {
                             Text(item.rawValue)
-                                .font(.subheadline.bold())
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 7)
-                                .background(filter == item ? Color.theme : Color(uiColor: .secondarySystemGroupedBackground))
-                                .foregroundStyle(filter == item ? Color.black : Color.primary)
-                                .clipShape(Capsule())
+                                .font(.subheadline.weight(selected ? Font.Weight.semibold : Font.Weight.medium))
+                                .foregroundStyle(selected ? Color.black : Color.primary)
+                                .padding(.horizontal, 16)
+                                .frame(minHeight: 36)
+                                .background(selected ? Color.theme : Color.card, in: Capsule())
+                                .overlay(Capsule().strokeBorder(selected ? Color.clear : Color.hairline, lineWidth: 1))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.pressable)
+                        .accessibilityAddTraits(selected ? .isSelected : [])
                     }
                 }
             }
+            .scrollClipDisabled()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
+/// One row of the word list. DashboardView stacks the rows inside one card;
+/// every row after the first draws a hairline above itself.
 struct WordRow: View {
     let word: Word
+    var showsSeparator: Bool = false
 
     var body: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
-                    Text(word.term.capitalized)
-                        .font(.headline)
+                    Text(word.term)
+                        .font(.serif(.headline))
                     if word.isHard {
                         Image(systemName: "flame.fill")
                             .font(.caption)
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(Tone.red.ink)
+                            .accessibilityLabel("Hard word")
                     }
                 }
                 Text(word.headlineMeaning)
-                    .font(.caption)
-                    .lineLimit(2)
-                    .foregroundColor(.secondary)
-                if let roots = word.rootsSummary {
-                    Text(roots)
-                        .font(.caption2)
-                        .foregroundStyle(.orange)
+                    .font(.footnote)
+                    .lineLimit(1)
+                    .foregroundStyle(Color.ink2)
+                if let roots = word.roots, !roots.isEmpty {
+                    Text(roots.map(\.display).joined(separator: " + "))
+                        .font(.caption)
+                        .foregroundStyle(Tone.orange.ink)
                         .lineLimit(1)
                 }
             }
-            Spacer()
-            Text(word.srsData.cardStatus.displayName.uppercased())
-                .font(.system(size: 10, weight: .bold))
-                .foregroundColor(word.srsData.cardStatus.color)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(word.srsData.cardStatus.color.opacity(0.12))
-                .cornerRadius(6)
+            Spacer(minLength: 8)
+            StatusTag(status: word.srsData.cardStatus)
             Image(systemName: "chevron.right")
-                .font(.caption)
-                .foregroundStyle(.tertiary)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Color.ink2)
         }
-        .padding(14)
-        .background(Color(uiColor: .secondarySystemGroupedBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
+        .overlay(alignment: .top) {
+            if showsSeparator {
+                Rectangle().fill(Color.hairline).frame(height: 1).padding(.leading, 16)
+            }
+        }
     }
 }

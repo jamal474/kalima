@@ -14,9 +14,7 @@ struct ExploreView: View {
     @Query(sort: \Word.term) private var words: [Word]
     @State private var tab: Tab = .roots
     @State private var search = ""
-    @State private var addRequest: AddRequest?
-
-    struct AddRequest: Identifiable { let id: String }
+    @State private var addRequest: AddWordRequest?
 
     // MARK: Families
 
@@ -26,6 +24,8 @@ struct ExploreView: View {
         let subtitle: String
         let words: [Word]
         let suggestions: [String]
+        /// Orange for roots, teal for meaning groups.
+        let tone: Tone
     }
 
     private var collectionTerms: Set<String> { Set(words.map { $0.term.lowercased() }) }
@@ -48,7 +48,8 @@ struct ExploreView: View {
             let suggestions = orderedUnique(value.suggestions).filter { !collectionTerms.contains($0.lowercased()) }
             return Family(id: "root-\(key)",
                           title: value.part.kind == "prefix" ? "\(value.part.part)-" : value.part.part,
-                          subtitle: subtitle, words: value.words, suggestions: Array(suggestions.prefix(6)))
+                          subtitle: subtitle, words: value.words, suggestions: Array(suggestions.prefix(6)),
+                          tone: .orange)
         }
         .sorted { ($0.words.count, $1.title) > ($1.words.count, $0.title) }
     }
@@ -61,7 +62,8 @@ struct ExploreView: View {
                 return Family(id: "group-\(group)", title: group.capitalized,
                               subtitle: "\(members.count) word\(members.count == 1 ? "" : "s")",
                               words: members.sorted { $0.term < $1.term },
-                              suggestions: Array(synonyms.prefix(6)))
+                              suggestions: Array(synonyms.prefix(6)),
+                              tone: .teal)
             }
             .sorted { ($0.words.count, $1.title) > ($1.words.count, $0.title) }
     }
@@ -87,27 +89,27 @@ struct ExploreView: View {
                 .pickerStyle(.segmented)
 
                 Text(tab == .roots
-                     ? "One root unlocks many words. Green words are in your list; tap a grey one to add it."
+                     ? "One root unlocks many words. Ticked words are in your list; tap a + word to add it."
                      : "GRE Sentence Equivalence asks for two words with the same meaning. Study each group together.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.ink2)
 
                 if shown.isEmpty {
                     ContentUnavailableView(
                         tab == .roots ? "No roots yet" : "No groups yet",
                         systemImage: tab == .roots ? "leaf" : "square.stack.3d.up",
-                        description: Text("Roots and groups appear after words are enriched. Settings → “Add roots & mnemonics” fills in older words.")
+                        description: Text("Roots and groups appear once a word has its AI notes. Settings → Add roots & mnemonics fills in older words.")
                     )
                     .padding(.top, 30)
                 }
 
                 ForEach(shown) { family in
-                    FamilyCard(family: family, onAdd: { addRequest = AddRequest(id: $0) })
+                    FamilyCard(family: family, onAdd: { addRequest = AddWordRequest(id: $0) })
                 }
             }
             .padding(16)
         }
-        .background(Color(uiColor: .systemGroupedBackground))
+        .pageBackground()
         .navigationTitle("Explore")
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $search, prompt: tab == .roots ? "Search roots" : "Search groups")
@@ -122,34 +124,32 @@ private struct FamilyCard: View {
     let onAdd: (String) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(family.title)
-                    .font(.title3.bold())
-                    .foregroundStyle(.orange)
+                    .font(.serif(.title3, weight: .bold))
+                    .foregroundStyle(family.tone.ink)
                 Text(family.subtitle)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                Spacer()
+                    .foregroundStyle(Color.ink2)
+                Spacer(minLength: 0)
             }
-            FlowLayout {
+            FlowLayout(spacing: 8, lineSpacing: 8) {
                 ForEach(family.words) { word in
                     NavigationLink(value: word) {
-                        Chip(text: word.term, color: .green, systemImage: word.isHard ? "flame.fill" : nil)
+                        WordChip(word.term, kind: .inList)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.pressable)
                 }
                 ForEach(family.suggestions, id: \.self) { suggestion in
                     Button { onAdd(suggestion) } label: {
-                        Chip(text: suggestion, color: .gray, systemImage: "plus")
+                        WordChip(suggestion, kind: .add)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.pressable)
+                    .accessibilityLabel("Add \(suggestion)")
                 }
             }
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(uiColor: .secondarySystemGroupedBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .cardSurface()
     }
 }

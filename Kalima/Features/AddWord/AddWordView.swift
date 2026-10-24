@@ -1,6 +1,11 @@
 import SwiftUI
 import SwiftData
 
+/// Opens the add sheet pre-filled with a word (root families, Explore).
+struct AddWordRequest: Identifiable {
+    let id: String
+}
+
 struct AddWordView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
@@ -26,37 +31,38 @@ struct AddWordView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 22) {
+                VStack(spacing: 16) {
                     searchField
 
                     if let error = viewModel.errorMessage {
                         VStack(alignment: .leading, spacing: 10) {
                             Text(error)
-                                .foregroundColor(.red)
                                 .font(.callout)
+                                .foregroundStyle(Tone.red.ink)
                             if !viewModel.suggestions.isEmpty {
-                                FlowLayout {
+                                Eyebrow("Did you mean")
+                                FlowLayout(spacing: 8, lineSpacing: 8) {
                                     ForEach(viewModel.suggestions, id: \.self) { suggestion in
                                         Button {
                                             Task { await viewModel.useSuggestion(suggestion) }
                                         } label: {
-                                            Chip(text: suggestion, systemImage: "arrow.turn.down.right")
+                                            WordChip(suggestion)
                                         }
-                                        .buttonStyle(.plain)
+                                        .buttonStyle(.pressable)
                                     }
                                 }
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.leading, 4)
+                        .padding(.horizontal, 4)
                     }
 
                     if !viewModel.searchResults.isEmpty {
                         if let existing = alreadySaved {
-                            Label("“\(existing.term)” is already in your collection (\(existing.srsData.cardStatus.displayName.lowercased())).",
+                            Label("“\(existing.term)” is already in your list (\(existing.srsData.cardStatus.displayName.lowercased())).",
                                   systemImage: "checkmark.circle.fill")
                                 .font(.callout)
-                                .foregroundStyle(.green)
+                                .foregroundStyle(Tone.green.ink)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
 
@@ -64,37 +70,40 @@ struct AddWordView: View {
                         enrichmentSection
                         personalSection
 
-                        Button(action: {
-                            viewModel.saveWord(context: modelContext)
-                            dismiss()
-                        }) {
-                            Text(alreadySaved == nil ? "Save Word" : "Already Saved")
-                                .font(.headline)
-                                .foregroundColor(.black)
-                                .frame(maxWidth: .infinity)
-                                .padding()
-                                .background(alreadySaved == nil ? Color.theme : Color.gray.opacity(0.4))
-                                .cornerRadius(12)
+                        VStack(spacing: 8) {
+                            Button(alreadySaved == nil ? "Save word" : "Already in your list") {
+                                viewModel.saveWord(context: modelContext)
+                                dismiss()
+                            }
+                            .buttonStyle(.primaryAction)
+                            .disabled(alreadySaved != nil)
+                            if viewModel.isEnriching && alreadySaved == nil {
+                                Text("You can save now. Roots and mnemonics will finish in the background.")
+                                    .font(.footnote)
+                                    .foregroundStyle(Color.ink2)
+                                    .multilineTextAlignment(.center)
+                            }
                         }
-                        .disabled(alreadySaved != nil)
                         .padding(.top, 4)
                     }
                 }
-                .padding(20)
+                .padding(16)
             }
-            .background(Color(uiColor: .systemGroupedBackground))
-            .navigationTitle("Add New Word")
+            .scrollDismissesKeyboard(.interactively)
+            .pageBackground()
+            .navigationTitle("Add a word")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Cancel") { dismiss() }
+                        .tint(Color.themeInk)
                 }
             }
             .overlay(alignment: .top) { toast }
             .onChange(of: viewModel.rateLimitMessage) { _, newValue in
                 if let msg = newValue {
                     toastMessage = msg
-                    withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) { showToast = true }
+                    withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { showToast = true }
                     toastTask?.cancel()
                     toastTask = Task {
                         try? await Task.sleep(for: .seconds(5))
@@ -120,11 +129,13 @@ struct AddWordView: View {
     // MARK: - Sections
 
     private var searchField: some View {
-        HStack {
+        let shape = RoundedRectangle(cornerRadius: Radius.block, style: .continuous)
+        return HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
-                .foregroundColor(.secondary)
+                .foregroundStyle(Color.ink2)
 
-            TextField("Enter an English word...", text: $viewModel.searchQuery)
+            TextField("Type a word", text: $viewModel.searchQuery)
+                .font(.body)
                 .focused($searchFocused)
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
@@ -138,81 +149,78 @@ struct AddWordView: View {
                     .padding(.leading, 4)
             }
         }
-        .padding()
-        .background(Color(uiColor: .secondarySystemGroupedBackground))
-        .cornerRadius(12)
+        .padding(.horizontal, 14)
+        .frame(minHeight: 50)
+        .background(Color.card, in: shape)
+        .overlay(shape.strokeBorder(Color.hairline, lineWidth: 1))
     }
 
     private var definitionsSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text("Definitions")
-                    .font(.headline)
-                    .foregroundColor(.secondary)
-                Spacer()
-                if let source = viewModel.lookup?.source {
-                    Text(source)
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
-                }
-            }
-            .padding(.horizontal, 4)
-
+        VStack(spacing: 12) {
             ForEach(viewModel.searchResults, id: \.id) { result in
                 VStack(alignment: .leading, spacing: 10) {
-                    HStack(alignment: .top) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(result.word.capitalized)
-                                .font(.title2.bold())
+                    HStack(alignment: .top, spacing: 8) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(result.word.lowercased())
+                                .font(.system(size: 30, weight: .bold, design: .serif))
                             if let phonetic = result.phonetic {
                                 Text(phonetic)
-                                    .foregroundColor(.secondary)
+                                    .font(.subheadline)
+                                    .foregroundStyle(Color.ink2)
                             }
                         }
-                        Spacer()
+                        Spacer(minLength: 0)
                         POSBadge(text: result.partOfSpeech)
                         if viewModel.searchResults.count > 1 {
-                            Button(action: {
+                            Button {
                                 withAnimation {
                                     if let idx = viewModel.searchResults.firstIndex(where: { $0.id == result.id }) {
                                         viewModel.searchResults.remove(at: idx)
                                     }
                                 }
-                            }) {
+                            } label: {
                                 Image(systemName: "xmark.circle.fill")
                                     .font(.title3)
-                                    .foregroundColor(Color.secondary.opacity(0.5))
-                                    .padding(.leading, 4)
+                                    .foregroundStyle(Color.ink2.opacity(0.6))
+                                    .frame(width: 32, height: 32)
                             }
+                            .buttonStyle(.pressable)
                             .accessibilityLabel("Remove this sense")
                         }
                     }
 
-                    ForEach(result.shortDefinitions, id: \.self) { def in
-                        Text("• \(def)")
-                            .font(.body)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-
-                    let uniqueForms = result.stems.filter { $0.lowercased() != result.word.lowercased() }
-                    if !uniqueForms.isEmpty {
-                        Text("Forms: \(uniqueForms.joined(separator: ", "))")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
+                    ForEach(Array(result.shortDefinitions.enumerated()), id: \.offset) { index, definition in
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Text("\(index + 1)")
+                                .font(.subheadline.monospacedDigit())
+                                .foregroundStyle(Color.ink2)
+                            Text(definition)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
 
                     if let example = result.examples.first {
                         Text("“\(example)”")
                             .font(.subheadline)
                             .italic()
-                            .foregroundColor(.secondary)
+                            .foregroundStyle(Color.ink2)
                             .fixedSize(horizontal: false, vertical: true)
                     }
+
+                    let uniqueForms = result.stems.filter { $0.lowercased() != result.word.lowercased() }
+                    HStack(alignment: .firstTextBaseline) {
+                        if !uniqueForms.isEmpty {
+                            Text("Also: \(uniqueForms.joined(separator: ", "))")
+                        }
+                        Spacer(minLength: 8)
+                        if let source = viewModel.lookup?.source {
+                            Text(source)
+                        }
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(Color.ink2)
                 }
-                .padding()
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color(uiColor: .secondarySystemGroupedBackground))
-                .cornerRadius(14)
+                .cardSurface()
             }
         }
     }
@@ -222,59 +230,80 @@ struct AddWordView: View {
         if viewModel.isEnriching {
             HStack(spacing: 10) {
                 ProgressView()
-                Text("Finding roots and writing mnemonics…")
+                Text("Finding the GRE sense, roots and mnemonics…")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.ink2)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding()
-            .background(Color(uiColor: .secondarySystemGroupedBackground))
-            .cornerRadius(14)
+            .cardSurface()
         } else if let note = viewModel.enrichmentNote {
             Label(note, systemImage: "info.circle")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.ink2)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
 
         if let e = viewModel.enrichment {
             if let sense = e.keySense {
-                SectionCard("GRE sense", systemImage: "target", tint: .theme) {
-                    Text(sense).font(.body.weight(.medium))
+                SectionCard("GRE sense", systemImage: "scope", tone: .blue) {
                     if let group = e.meaningGroup {
-                        Chip(text: "meaning group: \(group)", color: .teal, systemImage: "square.stack.3d.up")
+                        TagView(group, tone: .teal, systemImage: "square.stack.3d.up")
                     }
-                    if let sentence = e.sentence {
-                        Text(sentence)
+                } content: {
+                    Text(sense)
+                        .font(.serif(.title3))
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let sentence = e.sentence, let term = viewModel.searchResults.first?.word {
+                        Text(highlightedSentence(sentence, term: term))
                             .font(.subheadline)
                             .italic()
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.ink2)
                             .fixedSize(horizontal: false, vertical: true)
                     }
+                    Text("Saved with the word. It leads the answer on the review card.")
+                        .font(.caption)
+                        .foregroundStyle(Color.ink2)
                 }
             }
 
             if !(e.roots ?? []).isEmpty || e.etymology != nil {
-                SectionCard("Root words", systemImage: "leaf", tint: .orange) {
+                SectionCard("Roots", systemImage: "leaf", tone: .orange) {
+                    if let origin = (e.roots ?? []).compactMap(\.origin).first(where: { !$0.isEmpty }) {
+                        Text(origin)
+                    }
+                } content: {
                     RootsSection(roots: e.roots ?? [], etymology: e.etymology ?? viewModel.lookup?.etymology,
                                  family: e.rootFamily ?? [], familyInCollection: collectionTerms)
                 }
             }
 
             if !viewModel.fetchedMnemonics.isEmpty {
-                SectionCard("Mnemonics · tap ★ to show on the card", systemImage: "sparkles", tint: .purple) {
-                    VStack(alignment: .leading, spacing: 14) {
-                        ForEach(viewModel.fetchedMnemonics, id: \.self) { item in
-                            MnemonicRow(item: item,
-                                        isPinned: viewModel.pinnedMnemonic == item.mnemonic,
-                                        onPin: { viewModel.togglePin(item) })
+                SectionCard("Mnemonics", systemImage: "sparkles", tone: .purple) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "star.fill").foregroundStyle(Color.stop)
+                        Text("shows on the card")
+                    }
+                    .font(.footnote)
+                } content: {
+                    VStack(alignment: .leading, spacing: 12) {
+                        ForEach(Array(viewModel.fetchedMnemonics.enumerated()), id: \.element) { index, item in
+                            // The pinned one, or the first if none is pinned, is what the card shows.
+                            let shown = viewModel.pinnedMnemonic == item.mnemonic
+                                || (viewModel.pinnedMnemonic == nil && index == 0)
+                            let row = MnemonicRow(item: item,
+                                                  isPinned: viewModel.pinnedMnemonic == item.mnemonic,
+                                                  onPin: { viewModel.togglePin(item) })
+                            if shown {
+                                row.mnemonicPanel()
+                            } else {
+                                row.padding(.horizontal, 12)
+                            }
                         }
                         Button {
                             Task { await viewModel.regenerate() }
                         } label: {
-                            Label("Try different mnemonics", systemImage: "arrow.clockwise")
-                                .font(.subheadline)
+                            Label("New ones", systemImage: "arrow.clockwise")
                         }
+                        .buttonStyle(.secondaryAction)
                         .disabled(viewModel.isEnriching)
                     }
                 }
@@ -282,29 +311,33 @@ struct AddWordView: View {
 
             let syns = orderedUnique(viewModel.searchResults.flatMap { $0.synonyms } + (e.synonyms ?? []))
             if !syns.isEmpty {
-                SectionCard("Synonyms", systemImage: "equal.circle", tint: .green) {
-                    ChipCloud(items: Array(syns.prefix(8)), color: .green)
+                SectionCard("Synonyms", systemImage: "equal", tone: .green) {
+                    ChipCloud(items: Array(syns.prefix(8)))
                 }
             }
         }
     }
 
     private var personalSection: some View {
-        SectionCard("Personal study context", systemImage: "person", tint: .secondary) {
-            TextField("Add tags (e.g., GRE, Week1)", text: $viewModel.tags)
-                .padding(12)
-                .background(Color(uiColor: .tertiarySystemGroupedBackground))
-                .cornerRadius(10)
-            TextField("Your own memory trick (optional)", text: $viewModel.mnemonicText, axis: .vertical)
-                .padding(12)
-                .background(Color(uiColor: .tertiarySystemGroupedBackground))
-                .cornerRadius(10)
+        SectionCard("Your notes", systemImage: "square.and.pencil") {
+            noteField("Tags", placeholder: "GRE, week 3", text: $viewModel.tags)
+            noteField("Your own memory trick", placeholder: "Optional", text: $viewModel.mnemonicText)
             if !viewModel.mnemonicText.isEmpty {
-                TextField("Why it works", text: $viewModel.mnemonicDescription, axis: .vertical)
-                    .padding(12)
-                    .background(Color(uiColor: .tertiarySystemGroupedBackground))
-                    .cornerRadius(10)
+                noteField("Why it works", placeholder: "Optional", text: $viewModel.mnemonicDescription)
             }
+        }
+    }
+
+    private func noteField(_ label: String, placeholder: String, text: Binding<String>) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label)
+                .font(.footnote)
+                .foregroundStyle(Color.ink2)
+            TextField(placeholder, text: text, axis: .vertical)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 11)
+                .frame(minHeight: 44)
+                .background(Color.sunken, in: RoundedRectangle(cornerRadius: Radius.block, style: .continuous))
         }
     }
 
@@ -312,43 +345,27 @@ struct AddWordView: View {
     private var toast: some View {
         if showToast {
             HStack(alignment: .top, spacing: 12) {
-                ZStack {
-                    Circle()
-                        .fill(Color.orange.opacity(0.2))
-                        .frame(width: 36, height: 36)
-                    Image(systemName: "clock.badge.exclamationmark.fill")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(
-                            LinearGradient(colors: [Color.orange, Color.yellow],
-                                           startPoint: .topLeading, endPoint: .bottomTrailing)
-                        )
-                }
+                Image(systemName: "clock")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Tone.orange.ink)
+                    .frame(width: 32, height: 32)
+                    .background(Tone.orange.fill, in: Circle())
 
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Rate Limit Reached")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(.white)
-                    Text(toastMessage
-                        .replacingOccurrences(of: "⏳ ", with: "")
-                        .replacingOccurrences(of: "AI mnemonics unavailable — ", with: ""))
-                        .font(.system(size: 11))
-                        .foregroundColor(.white.opacity(0.65))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Free AI limit reached")
+                        .font(.subheadline.weight(.semibold))
+                    Text(toastMessage)
+                        .font(.footnote)
+                        .foregroundStyle(Color.ink2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .background(
-                RoundedRectangle(cornerRadius: 16)
-                    .fill(Color(white: 0.1).opacity(0.95))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 16)
-                            .strokeBorder(Color.orange.opacity(0.3), lineWidth: 1)
-                    )
-            )
-            .shadow(color: .black.opacity(0.4), radius: 8, y: 4)
+            .padding(14)
+            .background(Color.card, in: RoundedRectangle(cornerRadius: Radius.block, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Radius.block, style: .continuous).strokeBorder(Color.hairline, lineWidth: 1))
+            .shadow(color: Color.black.opacity(0.12), radius: 12, y: 6)
             .padding(.horizontal, 16)
             .padding(.top, 8)
             .transition(.move(edge: .top).combined(with: .opacity))

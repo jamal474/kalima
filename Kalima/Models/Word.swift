@@ -176,9 +176,10 @@ enum CardStatus: Equatable {
         }
     }
 
-    var color: Color {
+    /// Colour pair for the status tag (see Theme.swift).
+    var tone: Tone {
         switch self {
-        case .new:        return .theme
+        case .new:        return .blue
         case .learning:   return .orange
         case .review:     return .green
         case .relearning: return .red
@@ -235,11 +236,6 @@ enum CardStatus: Equatable {
     }
 }
 
-extension Color {
-    // Custom Major Theme Color
-    static let theme = Color(red: 0.384, green: 0.564, blue: 0.764)
-}
-
 struct MeaningDetails: Codable, Hashable {
     var partOfSpeech: String
     var definitions: [String]
@@ -263,6 +259,16 @@ struct RootPart: Codable, Hashable {
     /// "bene (well)"
     var compact: String {
         meaning.isEmpty ? part : "\(part) (\(meaning))"
+    }
+
+    /// The part with its hyphen: "ob-", "strep", "-ous".
+    var display: String {
+        let p = part.trimmingCharacters(in: .whitespaces)
+        switch kind {
+        case "prefix": return p.hasSuffix("-") ? p : p + "-"
+        case "suffix": return p.hasPrefix("-") ? p : "-" + p
+        default:       return p
+        }
     }
 
     /// Normalised key used to group words into root families.

@@ -1,4 +1,4 @@
-# Kalima
+# kalima.
 
 An iOS app for learning GRE vocabulary. Add a word (or 10 at a time from the
 built-in GRE list), get its dictionary meaning, its **root words**, three ranked
@@ -34,6 +34,7 @@ All APIs are free tiers: Merriam-Webster, Groq, Gemini (optional fallback), Elev
 ```
 Kalima/                 the app target
   App/                  entry point, root view
+  Resources/Fonts/      DM Serif Display (brand face)
   Models/               SwiftData models (Word, ReviewLog, Deck) + WordFactory
   Scheduling/           FSRS-6, SRSEngine bridge, StudyPlanner, StudySettings
   Services/
@@ -44,11 +45,13 @@ Kalima/                 the app target
     System/             widget publishing, signing expiry, data migration
   Features/             one folder per screen: Dashboard, Review, AddWord,
                         WordDetail, Explore, Settings, Auth
-  UI/                   reusable components (chips, flow layout, cards)
+  UI/                   Brand (mark, wordmark), Theme (colours, tones, corners,
+                        button styles), Components (cards, tags, chips, roots…)
 Shared/                 code compiled into both the app and the widget
 KalimaWidget/           the Hard Words widget extension
 KalimaTests/            unit tests (FSRS checked against py-fsrs numbers)
-scripts/                auto-refresh + one-time cleanup scripts
+scripts/                auto-refresh, icon rendering, one-time cleanup
+design/                 app icon source (SVG)
 docs/                   developer notes
 ```
 
@@ -62,6 +65,7 @@ folder's target. Code needed by both the app and the widget goes in `Shared/`.
 - [Enrichment](docs/ENRICHMENT.md): dictionary, roots, mnemonic prompt, free API limits
 - [Widget](docs/WIDGET.md): App Group snapshot, intents, troubleshooting
 - [Sideloading](docs/SIDELOADING.md): beating the 7-day limit without paying
+- [Brand](docs/BRAND.md): mark, wordmark, colours, type and voice
 
 ## Tests
 

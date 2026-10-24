@@ -50,7 +50,7 @@ enum SigningStatus {
             let fireDate = expiry.addingTimeInterval(-hoursBefore * 3600)
             guard fireDate > Date() else { continue }
             let content = UNMutableNotificationContent()
-            content.title = "Kalima needs a refresh"
+            content.title = "kalima needs a refresh"
             content.body = "The free signing runs out \(when). Keep your Mac awake on the same Wi-Fi so the "
                 + "auto-refresh can run, or plug in your iPhone and press Run in Xcode."
             content.sound = .default

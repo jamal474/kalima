@@ -136,5 +136,10 @@ final class SRSEngineTests: XCTestCase {
         XCTAssertEqual(SRSEngine.formatInterval(from: t0, to: t0.addingTimeInterval(60), days: 0), "1m")
         XCTAssertEqual(SRSEngine.formatInterval(from: t0, to: t0, days: 12), "12d")
         XCTAssertEqual(SRSEngine.formatInterval(from: t0, to: t0, days: 45), "1.5mo")
+        // Rating bar wording
+        XCTAssertEqual(SRSEngine.formatInterval(from: t0, to: t0.addingTimeInterval(600), days: 0, long: true), "10 min")
+        XCTAssertEqual(SRSEngine.formatInterval(from: t0, to: t0, days: 1, long: true), "1 day")
+        XCTAssertEqual(SRSEngine.formatInterval(from: t0, to: t0, days: 6, long: true), "6 days")
+        XCTAssertEqual(SRSEngine.formatInterval(from: t0, to: t0, days: 45, long: true), "1.5 mo")
     }
 }

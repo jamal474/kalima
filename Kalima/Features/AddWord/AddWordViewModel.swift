@@ -97,7 +97,7 @@ class AddWordViewModel {
             pinnedMnemonic = nil
         } catch GeminiError.rateLimited(let retryAfter) {
             guard token == searchToken else { return }
-            rateLimitMessage = "⏳ AI mnemonics unavailable — rate limit hit. Retry after \(retryAfter)."
+            rateLimitMessage = "Mnemonics will be ready if you try again in \(retryAfter)."
         } catch {
             guard token == searchToken else { return }
             enrichmentNote = "Couldn't generate mnemonics: \(error.localizedDescription)"
@@ -137,6 +137,12 @@ class AddWordViewModel {
             }
         }
         WidgetPublisher.publish(context: context)
+
+        // Saved before the AI finished (or it hit the free limit)? Finish in the
+        // background so the GRE sense, roots and mnemonics still land on the word.
+        if enrichment == nil && WordEnrichmentService.shared.isConfigured {
+            EnrichmentBackfill.shared.start(context: context)
+        }
 
         // Reset local state after save completes
         searchQuery = ""

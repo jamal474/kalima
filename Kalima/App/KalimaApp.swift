@@ -6,6 +6,11 @@ struct KalimaApp: App {
     /// Word = your cards; ReviewLog = one row per rating (stats + future FSRS tuning).
     let container: ModelContainer = KalimaApp.makeContainer()
 
+    init() {
+        BrandFont.register()
+        BrandAppearance.apply()
+    }
+
     var body: some Scene {
         WindowGroup {
             ContentView()

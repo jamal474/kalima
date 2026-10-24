@@ -26,6 +26,10 @@ struct SettingsView: View {
     @State private var groqKey: String = ""
     @State private var showSavedAlert = false
 
+    private var appVersion: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
+    }
+
     private var testDate: Binding<Date> {
         Binding(
             get: { testDateRaw > 0 ? Date(timeIntervalSince1970: testDateRaw)
@@ -54,13 +58,13 @@ struct SettingsView: View {
                 dictionarySection
 
                 Section {
-                    Button("Save All Keys") {
+                    Button("Save keys") {
                         auth.saveKeys(gemini: geminiKey, elevenLabs: elevenLabsKey, merriamWebster: mwKey, groq: groqKey)
                         showSavedAlert = true
                     }
-                    .frame(maxWidth: .infinity)
-                    .buttonStyle(.borderedProminent)
-                    .tint(.theme)
+                    .buttonStyle(.primaryAction)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
                 }
 
                 Section {
@@ -68,14 +72,26 @@ struct SettingsView: View {
                         auth.logout()
                         dismiss()
                     } label: {
-                        HStack { Spacer(); Text("Sign Out"); Spacer() }
+                        HStack { Spacer(); Text("Sign out"); Spacer() }
                     }
+                } footer: {
+                    VStack(spacing: 6) {
+                        Wordmark(size: 26)
+                        Text("kalima means “word”. Version \(appVersion)")
+                            .font(.caption)
+                            .foregroundStyle(Color.ink2)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 12)
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Color.page.ignoresSafeArea())
+            .tint(Color.themeInk)
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
+                ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") { dismiss() }
                 }
             }
@@ -88,10 +104,10 @@ struct SettingsView: View {
             .onChange(of: expiryReminder) { _, _ in
                 Task { await SigningStatus.scheduleExpiryReminders() }
             }
-            .alert("Settings Saved", isPresented: $showSavedAlert) {
+            .alert("Keys saved", isPresented: $showSavedAlert) {
                 Button("OK", role: .cancel) { }
             } message: {
-                Text("Your keys have been saved.")
+                Text("They're stored on this iPhone and, encrypted, in your account.")
             }
         }
     }
@@ -113,13 +129,13 @@ struct SettingsView: View {
                     Image(systemName: "person.circle.fill")
                         .resizable()
                         .frame(width: 56, height: 56)
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(Color.ink2)
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(auth.userName).font(.headline)
+                    Text(auth.userName).font(.serif(.headline))
                     Text(auth.userEmail.isEmpty ? "Not signed in" : auth.userEmail)
                         .font(.subheadline)
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(Color.ink2)
                 }
             }
         }
@@ -181,7 +197,7 @@ struct SettingsView: View {
             }
             .disabled(!backfill.isRunning && pending == 0)
             if let message = backfill.message {
-                Text(message).font(.footnote).foregroundStyle(.secondary)
+                Text(message).font(.footnote).foregroundStyle(Color.ink2)
             }
         } header: {
             Text("Mnemonics & roots")
@@ -197,29 +213,29 @@ struct SettingsView: View {
                     Text(expiry, format: .dateTime.weekday(.abbreviated).day().month().hour().minute())
                 }
             } else {
-                Text("No expiry (simulator or paid account).").foregroundStyle(.secondary)
+                Text("No expiry (simulator or paid account).").foregroundStyle(Color.ink2)
             }
             Toggle("Remind me before it expires", isOn: $expiryReminder)
         } header: {
             Text("App signing")
         } footer: {
-            Text("Free Apple accounts sign apps for 7 days. Run bash scripts/install-auto-refresh.sh on your Mac once, and it reinstalls Kalima over Wi-Fi every day. Your words are kept.")
+            Text("Free Apple accounts sign apps for 7 days. Run bash scripts/install-auto-refresh.sh on your Mac once, and it reinstalls kalima over Wi-Fi every day. Your words are kept.")
         }
     }
 
     private var keysSection: some View {
         Section {
-            keyField(title: "Groq API Key", icon: "bolt.fill", color: .green,
+            keyField(title: "Groq API Key", icon: "bolt.fill", color: Tone.green.ink,
                      caption: "Main AI engine — free (openai/gpt-oss-120b). console.groq.com/keys",
                      text: $groqKey)
-            keyField(title: "Gemini API Key", icon: "sparkles", color: .purple,
+            keyField(title: "Gemini API Key", icon: "sparkles", color: Tone.purple.ink,
                      caption: "Backup AI — free tier (Gemini Flash). aistudio.google.com/apikey",
                      text: $geminiKey)
-            keyField(title: "ElevenLabs API Key", icon: "waveform", color: .orange,
+            keyField(title: "ElevenLabs API Key", icon: "waveform", color: Tone.orange.ink,
                      caption: "Optional natural voice. Audio is cached, so each word uses the free quota once.",
                      text: $elevenLabsKey)
         } header: {
-            Text("AI Services")
+            Text("AI")
         } footer: {
             Text("Keys are stored on your device and, encrypted, in your cloud account.")
         }
@@ -227,7 +243,7 @@ struct SettingsView: View {
 
     private var dictionarySection: some View {
         Section {
-            keyField(title: "Merriam-Webster API Key", icon: "text.book.closed.fill", color: .blue,
+            keyField(title: "Merriam-Webster API Key", icon: "text.book.closed.fill", color: Tone.blue.ink,
                      caption: "Definitions, audio and etymology (roots). Free at dictionaryapi.com.",
                      text: $mwKey)
         } header: {
@@ -243,11 +259,11 @@ struct SettingsView: View {
             Label {
                 Text(title).font(.subheadline).fontWeight(.medium)
             } icon: {
-                Image(systemName: icon).foregroundColor(color)
+                Image(systemName: icon).foregroundStyle(color)
             }
             Text(caption)
                 .font(.caption)
-                .foregroundColor(.secondary)
+                .foregroundStyle(Color.ink2)
                 .padding(.leading, 28)
             SecureField("Paste key here…", text: text)
                 .font(.caption)

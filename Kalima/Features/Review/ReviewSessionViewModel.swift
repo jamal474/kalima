@@ -205,7 +205,7 @@ final class ReviewSessionViewModel {
         currentKind = kind
         isShowingAnswer = false
         shownAt = Date()
-        intervalLabels = isPractice ? [:] : SRSEngine.intervalLabels(for: word.srsData)
+        intervalLabels = isPractice ? [:] : SRSEngine.intervalLabels(for: word.srsData, long: true)
     }
 
     private func finish() {
@@ -218,7 +218,7 @@ final class ReviewSessionViewModel {
         isShowingAnswer = true
         if let card = currentCard, !isPractice {
             // Refresh in case time passed while thinking (learning steps are minute-based).
-            intervalLabels = SRSEngine.intervalLabels(for: card.srsData)
+            intervalLabels = SRSEngine.intervalLabels(for: card.srsData, long: true)
         }
     }
 

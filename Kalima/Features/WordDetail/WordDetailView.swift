@@ -7,7 +7,6 @@ struct WordDetailView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @Query private var allWords: [Word]
-    @ObservedObject private var pronunciation = PronunciationService.shared
 
     @State private var isRegenerating = false
     @State private var regenerateError: String?
@@ -16,6 +15,7 @@ struct WordDetailView: View {
     @State private var draftExplanation = ""
     @State private var confirmDelete = false
     @State private var confirmReset = false
+    @State private var addRequest: AddWordRequest?
 
     private var collectionTerms: Set<String> { Set(allWords.map { $0.term.lowercased() }) }
     private var groupmates: [Word] {
@@ -25,28 +25,22 @@ struct WordDetailView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 14) {
+            VStack(spacing: 16) {
                 header
-
                 meaningCard
-
                 rootsCard
-
                 mnemonicsCard
-
                 if !word.synonyms.isEmpty || !word.antonyms.isEmpty || !groupmates.isEmpty {
                     relatedCard
                 }
-
                 memoryCard
-
                 actions
             }
-            .padding(.horizontal)
+            .padding(.horizontal, 16)
             .padding(.bottom, 40)
         }
-        .background(Color(uiColor: .systemGroupedBackground))
-        .navigationTitle("Word Details")
+        .pageBackground()
+        .navigationTitle("Word")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -55,10 +49,13 @@ struct WordDetailView: View {
                     save()
                 } label: {
                     Image(systemName: word.isFavorite ? "heart.fill" : "heart")
-                        .foregroundStyle(word.isFavorite ? Color.pink : Color.theme)
+                        .foregroundStyle(word.isFavorite ? Tone.red.ink : Color.themeInk)
                 }
                 .accessibilityLabel(word.isFavorite ? "Remove from favourites" : "Add to favourites")
             }
+        }
+        .sheet(item: $addRequest) { request in
+            AddWordView(initialQuery: request.id)
         }
         .alert("Your mnemonic", isPresented: $showMnemonicEditor) {
             TextField("Memory trick", text: $draftMnemonic)
@@ -88,95 +85,105 @@ struct WordDetailView: View {
     // MARK: Header
 
     private var header: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 10) {
             Text(word.term)
-                .font(.system(size: 44, weight: .bold, design: .serif))
+                .font(.system(size: 40, weight: .bold, design: .serif))
                 .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.6)
             HStack(spacing: 10) {
                 if let phonetic = word.phoneticSpelling {
                     Text(phonetic)
-                        .font(.title3)
-                        .foregroundColor(.secondary)
+                        .font(.body)
+                        .foregroundStyle(Color.ink2)
                 }
-                Button(action: {
-                    if pronunciation.isPlaying {
-                        pronunciation.stopAll()
-                    } else {
-                        pronunciation.speak(word: word.term, audioURL: word.pronunciationUrl)
-                    }
-                }) {
-                    Image(systemName: pronunciation.isPlaying ? "stop.circle.fill" : "speaker.wave.2.fill")
-                        .font(.title3)
-                        .foregroundColor(.theme)
-                }
-                .accessibilityLabel("Pronounce")
+                PronounceButton(term: word.term, audioURL: word.pronunciationUrl, fill: .field)
             }
             HStack(spacing: 6) {
-                ForEach(word.partOfSpeech.components(separatedBy: ", "), id: \.self) { POSBadge(text: $0) }
+                ForEach(word.partOfSpeech.components(separatedBy: ", ").filter { !$0.isEmpty }, id: \.self) {
+                    POSBadge(text: $0)
+                }
                 if let group = word.meaningGroup {
-                    Chip(text: group, color: .teal, systemImage: "square.stack.3d.up")
+                    TagView(group, tone: .teal, systemImage: "square.stack.3d.up")
                 }
             }
             if !word.tags.isEmpty {
                 Text(word.tags.map { "#\($0)" }.joined(separator: "  "))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.footnote)
+                    .foregroundStyle(Color.ink2)
             }
         }
-        .padding(.top, 16)
+        .padding(.top, 12)
     }
 
     // MARK: Meaning
 
     private var meaningCard: some View {
-        SectionCard("Meaning", systemImage: "text.book.closed", tint: .theme) {
-            if let sense = word.keySense {
-                Text(sense)
-                    .font(.headline)
-                    .fixedSize(horizontal: false, vertical: true)
+        SectionCard("Meaning", systemImage: "text.book.closed", tone: .blue) {
+            if let sense = word.keySense, !sense.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    Eyebrow("GRE sense", color: Tone.blue.ink)
+                    Text(sense)
+                        .font(.serif(.title3))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
-            if let details = word.detailedMeanings, !details.isEmpty {
-                ForEach(details, id: \.self) { detail in
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(detail.partOfSpeech.capitalized)
-                            .font(.caption.bold())
-                            .foregroundColor(.secondary)
-                        ForEach(detail.definitions, id: \.self) { def in
-                            Text("• \(def)")
-                                .font(.body)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        ForEach(Array(detail.examples.prefix(2)), id: \.self) { example in
-                            Text("“\(example)”")
-                                .font(.subheadline)
-                                .italic()
-                                .foregroundStyle(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
+
+            let details = (word.detailedMeanings ?? []).filter { !$0.definitions.isEmpty }
+            if !details.isEmpty {
+                VStack(alignment: .leading, spacing: 10) {
+                    Eyebrow("Dictionary")
+                    ForEach(details, id: \.self) { detail in
+                        VStack(alignment: .leading, spacing: 6) {
+                            if details.count > 1 {
+                                Text(detail.partOfSpeech)
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(Tone.blue.ink)
+                            }
+                            ForEach(Array(detail.definitions.enumerated()), id: \.offset) { index, definition in
+                                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                    Text("\(index + 1)")
+                                        .font(.subheadline.monospacedDigit())
+                                        .foregroundStyle(Color.ink2)
+                                    Text(definition)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                            }
+                            ForEach(Array(detail.examples.prefix(2)), id: \.self) { example in
+                                Text("“\(example)”")
+                                    .font(.subheadline)
+                                    .italic()
+                                    .foregroundStyle(Color.ink2)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
                         }
                     }
                 }
-            } else {
-                Text(word.meaning).font(.body)
+            } else if word.keySense == nil {
+                Text(word.meaning)
                 ForEach(Array(word.examples.prefix(2)), id: \.self) { example in
-                    Text("“\(example)”").font(.subheadline).italic().foregroundStyle(.secondary)
+                    Text("“\(example)”").font(.subheadline).italic().foregroundStyle(Color.ink2)
                 }
             }
+
             if let sentence = word.contextSentence {
-                Divider()
-                Label {
-                    Text(sentence)
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Image(systemName: "graduationcap")
+                        .foregroundStyle(Tone.blue.ink)
+                        .accessibilityLabel("GRE-style sentence")
+                    Text(highlightedSentence(sentence, term: word.term))
                         .font(.subheadline)
                         .italic()
                         .fixedSize(horizontal: false, vertical: true)
-                } icon: {
-                    Image(systemName: "graduationcap").foregroundStyle(Color.theme)
                 }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.sunken, in: RoundedRectangle(cornerRadius: Radius.block, style: .continuous))
             }
+
             if let forms = word.forms, !forms.isEmpty {
-                Text("Forms: \(forms.joined(separator: ", "))")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Text("Also: \(forms.joined(separator: ", "))")
+                    .font(.footnote)
+                    .foregroundStyle(Color.ink2)
             }
         }
     }
@@ -184,17 +191,25 @@ struct WordDetailView: View {
     // MARK: Roots
 
     private var rootsCard: some View {
-        SectionCard("Root words", systemImage: "leaf", tint: .orange) {
+        SectionCard("Roots", systemImage: "leaf", tone: .orange) {
+            if let origin = (word.roots ?? []).compactMap(\.origin).first(where: { !$0.isEmpty }) {
+                Text(origin)
+            }
+        } content: {
             if (word.roots ?? []).isEmpty && word.etymology == nil {
                 Text(word.enrichedAt == nil
-                     ? "No roots yet. Tap below to find the roots, a GRE sentence and better mnemonics."
+                     ? "No roots yet. Find them, along with the GRE sense, a GRE sentence and mnemonics."
                      : "This word has no useful roots (it's borrowed or named after something).")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                if word.enrichedAt == nil { regenerateButton(title: "Find roots & mnemonics") }
+                    .foregroundStyle(Color.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+                if word.enrichedAt == nil {
+                    regenerateButton(title: "Find roots and mnemonics")
+                }
             } else {
                 RootsSection(roots: word.roots ?? [], etymology: word.etymology,
-                             family: word.rootFamily ?? [], familyInCollection: collectionTerms)
+                             family: word.rootFamily ?? [], familyInCollection: collectionTerms,
+                             onAdd: { addRequest = AddWordRequest(id: $0) })
             }
         }
     }
@@ -202,31 +217,44 @@ struct WordDetailView: View {
     // MARK: Mnemonics
 
     private var mnemonicsCard: some View {
-        SectionCard("Mnemonics · ★ = shown on the card", systemImage: "sparkles", tint: .purple) {
-            VStack(alignment: .leading, spacing: 14) {
-                ForEach(word.personalMnemonics?.filter { !$0.mnemonic.isEmpty } ?? [], id: \.self) { item in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("YOURS").font(.system(size: 10, weight: .bold)).foregroundStyle(Color.theme)
-                        MnemonicRow(item: item, isPinned: isPinned(item), onPin: { pin(item) })
-                    }
+        let personal = word.personalMnemonics?.filter { !$0.mnemonic.isEmpty } ?? []
+        let fetched = word.fetchedMnemonics ?? []
+        let shown = word.bestMnemonic?.mnemonic
+        return SectionCard("Mnemonics", systemImage: "sparkles", tone: .purple) {
+            HStack(spacing: 4) {
+                Image(systemName: "star.fill").foregroundStyle(Color.stop)
+                Text("shows on the card")
+            }
+            .font(.footnote)
+        } content: {
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(personal, id: \.self) { item in
+                    mnemonic(MnemonicRow(item: item, isPersonal: true, isPinned: item.mnemonic == shown,
+                                         onPin: { pin(item) }),
+                             highlighted: item.mnemonic == shown)
                 }
                 if let legacy = word.mnemonics, !legacy.isEmpty {
-                    MnemonicRow(item: MnemonicItem(mnemonic: legacy, explanation: ""))
+                    mnemonic(MnemonicRow(item: MnemonicItem(mnemonic: legacy, explanation: "")),
+                             highlighted: legacy == shown)
                 }
-                ForEach(word.fetchedMnemonics ?? [], id: \.self) { item in
-                    MnemonicRow(item: item, isPinned: isPinned(item), onPin: { pin(item) })
+                ForEach(fetched, id: \.self) { item in
+                    mnemonic(MnemonicRow(item: item, isPinned: item.mnemonic == shown, onPin: { pin(item) }),
+                             highlighted: item.mnemonic == shown)
                 }
-                if (word.fetchedMnemonics ?? []).isEmpty && (word.personalMnemonics ?? []).isEmpty {
-                    Text("No mnemonics yet.").font(.subheadline).foregroundStyle(.secondary)
+                if fetched.isEmpty && personal.isEmpty && (word.mnemonics ?? "").isEmpty {
+                    Text("No mnemonics yet.")
+                        .font(.subheadline)
+                        .foregroundStyle(Color.ink2)
                 }
 
                 if let regenerateError {
-                    Text(regenerateError).font(.caption).foregroundStyle(.red)
+                    Text(regenerateError)
+                        .font(.footnote)
+                        .foregroundStyle(Tone.red.ink)
                 }
 
-                HStack {
-                    regenerateButton(title: word.fetchedMnemonics == nil ? "Generate" : "Try different ones")
-                    Spacer()
+                HStack(spacing: 8) {
+                    regenerateButton(title: word.fetchedMnemonics == nil ? "Generate" : "New ones")
                     Button {
                         draftMnemonic = word.personalMnemonics?.first?.mnemonic ?? ""
                         draftExplanation = word.personalMnemonics?.first?.explanation ?? ""
@@ -234,9 +262,23 @@ struct WordDetailView: View {
                     } label: {
                         Label("Write my own", systemImage: "pencil")
                     }
+                    .buttonStyle(.secondaryAction(.blue, fullWidth: true))
                 }
-                .font(.subheadline)
+                .padding(.top, 12)
+                .overlay(alignment: .top) {
+                    Rectangle().fill(Color.hairline).frame(height: 1)
+                }
             }
+        }
+    }
+
+    /// The mnemonic shown on the review card sits in a tinted panel.
+    @ViewBuilder
+    private func mnemonic(_ row: MnemonicRow, highlighted: Bool) -> some View {
+        if highlighted {
+            row.mnemonicPanel()
+        } else {
+            row.padding(.horizontal, 12)
         }
     }
 
@@ -245,34 +287,38 @@ struct WordDetailView: View {
             Task { await regenerate() }
         } label: {
             if isRegenerating {
-                HStack(spacing: 6) { ProgressView(); Text("Working…") }
+                HStack(spacing: 6) {
+                    ProgressView()
+                    Text("Working…")
+                }
             } else {
                 Label(title, systemImage: "arrow.clockwise")
             }
         }
+        .buttonStyle(.secondaryAction(.blue, fullWidth: true))
         .disabled(isRegenerating)
     }
 
     // MARK: Related
 
     private var relatedCard: some View {
-        SectionCard("Related words", systemImage: "equal.circle", tint: .green) {
+        SectionCard("Related words", systemImage: "square.stack.3d.up", tone: .teal) {
             if !word.synonyms.isEmpty {
-                Text("Synonyms").font(.caption.bold()).foregroundStyle(.secondary)
-                ChipCloud(items: word.synonyms, color: .green)
+                Eyebrow("Synonyms")
+                ChipCloud(items: word.synonyms)
             }
             if !word.antonyms.isEmpty {
-                Text("Antonyms").font(.caption.bold()).foregroundStyle(.secondary)
-                ChipCloud(items: word.antonyms, color: .red)
+                Eyebrow("Opposites")
+                ChipCloud(items: word.antonyms)
             }
             if !groupmates.isEmpty, let group = word.meaningGroup {
-                Text("Your other “\(group)” words").font(.caption.bold()).foregroundStyle(.secondary)
-                FlowLayout {
+                Eyebrow("Your “\(group)” words", color: Tone.teal.ink)
+                FlowLayout(spacing: 8, lineSpacing: 8) {
                     ForEach(groupmates) { mate in
                         NavigationLink(value: mate) {
-                            Chip(text: mate.term, color: .teal)
+                            WordChip(mate.term, kind: .group)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.pressable)
                     }
                 }
             }
@@ -284,71 +330,64 @@ struct WordDetailView: View {
     private var memoryCard: some View {
         let status = word.srsData.cardStatus
         let recall = SRSEngine.retrievability(of: word.srsData)
-        return SectionCard("Memory", systemImage: "brain.head.profile", tint: .secondary) {
-            HStack {
-                Text(status.displayName.uppercased())
-                    .font(.caption.bold())
-                    .foregroundColor(status.color)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .background(status.color.opacity(0.15))
-                    .clipShape(Capsule())
-                Spacer()
-                if !word.srsData.isNew, let due = word.srsData.nextReviewDate {
-                    Text("Next: \(due, format: .relative(presentation: .named))")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-            }
+        return SectionCard("Memory", systemImage: "waveform.path.ecg") {
+            StatusTag(status: status)
+        } content: {
             if word.srsData.isNew {
-                Text("Not studied yet — it will appear among today's new words.")
+                Text("Not studied yet. It will appear among today's new words.")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.ink2)
             } else {
-                HStack {
-                    if let recall {
-                        Metric(value: "\(Int((recall * 100).rounded()))%", label: "recall now",
-                               systemImage: "waveform.path.ecg", color: recall < 0.8 ? .orange : .green)
-                    }
-                    if let s = word.srsData.stability {
-                        Metric(value: s < 1 ? "<1 d" : "\(Int(s.rounded())) d", label: "memory strength",
-                               systemImage: "dumbbell.fill", color: .theme)
-                    }
-                    if let d = word.srsData.difficulty {
-                        Metric(value: String(format: "%.1f", d), label: "difficulty /10",
-                               systemImage: "gauge.with.dots.needle.50percent", color: d >= 7 ? .red : .secondary)
+                StatStrip(items: memoryStats(recall: recall), centered: false)
+                Group {
+                    if let due = word.srsData.nextReviewDate {
+                        Text("Next review \(due, format: .relative(presentation: .named)). Reviewed \(word.srsData.reps ?? 0)×, forgotten \(word.lapses)× after learning.")
+                    } else {
+                        Text("Reviewed \(word.srsData.reps ?? 0)×, forgotten \(word.lapses)× after learning.")
                     }
                 }
-                Text("Reviewed \(word.srsData.reps ?? 0)× · forgotten \(word.lapses)× after learning")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                .font(.footnote)
+                .foregroundStyle(Color.ink2)
             }
         }
+    }
+
+    private func memoryStats(recall: Double?) -> [StatItem] {
+        var items: [StatItem] = []
+        if let recall {
+            items.append(StatItem(value: "\(Int((recall * 100).rounded()))%", label: "recall now",
+                                  color: recall < 0.8 ? Tone.orange.ink : Tone.green.ink))
+        }
+        if let s = word.srsData.stability {
+            let strength = s < 1 ? "<1 day" : (Int(s.rounded()) == 1 ? "1 day" : "\(Int(s.rounded())) days")
+            items.append(StatItem(value: strength, label: "memory strength"))
+        }
+        if let d = word.srsData.difficulty {
+            items.append(StatItem(value: String(format: "%.1f", d), label: "difficulty of 10",
+                                  color: d >= 7 ? Tone.red.ink : Color.primary))
+        }
+        return items
     }
 
     private var actions: some View {
         HStack {
-            Button(role: .destructive) { confirmReset = true } label: {
+            Button { confirmReset = true } label: {
                 Label("Reset progress", systemImage: "arrow.counterclockwise")
             }
+            .buttonStyle(.quietAction(Color.ink2))
             Spacer()
-            Button(role: .destructive) { confirmDelete = true } label: {
-                Label("Delete", systemImage: "trash")
+            Button { confirmDelete = true } label: {
+                Label("Delete word", systemImage: "trash")
             }
+            .buttonStyle(.quietAction(Tone.red.ink))
         }
-        .font(.subheadline)
         .padding(.horizontal, 4)
-        .padding(.top, 4)
     }
 
     // MARK: Logic
 
-    private func isPinned(_ item: MnemonicItem) -> Bool {
-        word.preferredMnemonic == item.mnemonic
-    }
-
     private func pin(_ item: MnemonicItem) {
-        word.preferredMnemonic = isPinned(item) ? nil : item.mnemonic
+        word.preferredMnemonic = word.preferredMnemonic == item.mnemonic ? nil : item.mnemonic
         save()
     }
 

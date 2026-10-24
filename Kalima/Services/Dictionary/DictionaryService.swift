@@ -12,7 +12,7 @@ enum DictionaryError: Error, LocalizedError {
         case .invalidURL: return "The URL provided was invalid."
         case .networkError(let error): return "Network error: \(error.localizedDescription)"
         case .unprocessableData: return "Failed to process the dictionary response."
-        case .wordNotFound: return "We couldn't find a definition for that word."
+        case .wordNotFound: return "No definition found for that word."
         case .suggestions: return "No exact match. Did you mean one of these?"
         }
     }

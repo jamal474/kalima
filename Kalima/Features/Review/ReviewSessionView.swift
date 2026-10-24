@@ -3,7 +3,7 @@ import SwiftData
 
 struct ReviewSessionView: View {
     enum Mode {
-        /// Today's due cards + new words (changes the schedule).
+        /// Today's due words + new words (changes the schedule).
         case scheduled(extraNew: Int)
         /// Flip through a list without touching the schedule.
         case practice([Word])
@@ -35,9 +35,11 @@ struct ReviewSessionView: View {
                     .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
                                             removal: .opacity))
                 } else {
-                    ProgressView("Loading cards...")
+                    ProgressView("Loading…")
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
+            .pageBackground()
             .animation(.snappy, value: viewModel.currentCard?.id)
             .safeAreaInset(edge: .top) {
                 if viewModel.hasStarted && !viewModel.sessionCompleted {
@@ -54,15 +56,15 @@ struct ReviewSessionView: View {
                         } label: {
                             Image(systemName: "arrow.uturn.backward")
                         }
+                        .tint(Color.themeInk)
                         .accessibilityLabel("Undo last rating")
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(action: { dismiss() }) {
                         Image(systemName: "xmark")
-                            .font(.title3.bold())
-                            .foregroundColor(.theme)
                     }
+                    .tint(Color.themeInk)
                     .accessibilityLabel("Close")
                 }
             }
@@ -84,36 +86,43 @@ struct SessionProgressHeader: View {
     let viewModel: ReviewSessionViewModel
 
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 8) {
             ProgressView(value: viewModel.progress)
-                .tint(.theme)
+                .tint(Color.theme)
             HStack(spacing: 14) {
                 if !viewModel.isPractice {
-                    countLabel(viewModel.remainingNew, "new", .theme)
-                    countLabel(viewModel.remainingLearning, "learning", .orange)
+                    countLabel(viewModel.remainingNew, "new", Tone.blue.ink)
+                    countLabel(viewModel.remainingLearning, "learning", Tone.orange.ink)
                 }
-                countLabel(viewModel.remainingReview, viewModel.isPractice ? "left" : "review", .green)
+                countLabel(viewModel.remainingReview, viewModel.isPractice ? "left" : "review", Tone.green.ink)
                 Spacer()
                 Text("\(viewModel.reviewedCount) done")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.footnote)
+                    .foregroundStyle(Color.ink2)
             }
         }
-        .padding(.horizontal)
-        .padding(.vertical, 8)
-        .background(.bar)
+        .padding(.horizontal, 16)
+        .padding(.top, 4)
+        .padding(.bottom, 12)
+        .background(Color.page)
     }
 
     private func countLabel(_ value: Int, _ title: String, _ color: Color) -> some View {
         HStack(spacing: 3) {
-            Text("\(value)").font(.caption.bold().monospacedDigit()).foregroundStyle(color)
-            Text(title).font(.caption).foregroundStyle(.secondary)
+            Text("\(value)")
+                .font(.footnote.weight(.semibold).monospacedDigit())
+                .foregroundStyle(color)
+            Text(title)
+                .font(.footnote)
+                .foregroundStyle(Color.ink2)
         }
     }
 }
 
 // MARK: - Card
 
+/// One word. The front shows the word in the middle of the card; the answer
+/// opens inside the same card, with the rating buttons underneath.
 struct FlashcardView: View {
     let card: Word
     let kind: ReviewSessionViewModel.QueueKind
@@ -124,40 +133,37 @@ struct FlashcardView: View {
     let onReveal: () -> Void
     let onRate: (ReviewRating) -> Void
 
-    @ObservedObject private var pronunciation = PronunciationService.shared
     @State private var showRootHint = false
     @State private var showSentenceHint = false
     @State private var showMoreMnemonics = false
 
     var body: some View {
+        let cardShape = RoundedRectangle(cornerRadius: Radius.reviewCard, style: .continuous)
         VStack(spacing: 0) {
-            front
-                .padding(.top, 24)
-                .padding(.horizontal)
+            Group {
+                if isShowingAnswer {
+                    ScrollView {
+                        answer.padding(16)
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                } else {
+                    front.padding(16)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color.card)
+            .clipShape(cardShape)
+            .overlay(cardShape.strokeBorder(Color.hairline, lineWidth: 1))
+            .padding(.horizontal, 16)
 
             if isShowingAnswer {
-                ScrollView {
-                    answer
-                        .padding(.horizontal)
-                        .padding(.vertical, 12)
-                }
                 ratingBar
             } else {
-                Spacer()
-                hints
-                    .padding(.horizontal)
-                Button(action: onReveal) {
-                    Text("Show Answer")
-                        .font(.headline)
-                        .foregroundColor(.black)
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(Color.theme)
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                }
-                .padding(.horizontal)
-                .padding(.bottom, 30)
-                .padding(.top, 12)
+                Button("Reveal", action: onReveal)
+                    .buttonStyle(.primaryAction)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 16)
+                    .padding(.bottom, 8)
             }
         }
     }
@@ -165,195 +171,251 @@ struct FlashcardView: View {
     // MARK: Front
 
     private var front: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 0) {
             HStack(spacing: 6) {
-                kindBadge
+                kindTag
                 if card.lapses > 0 {
-                    Text("forgot \(card.lapses)×")
-                        .font(.caption2.bold())
-                        .foregroundStyle(.red)
-                        .padding(.horizontal, 8).padding(.vertical, 3)
-                        .background(Color.red.opacity(0.1))
-                        .clipShape(Capsule())
+                    TagView("Forgot \(card.lapses)×", tone: .red)
                 }
                 if card.tags.contains("leech") {
-                    Label("leech", systemImage: "ant.fill")
-                        .font(.caption2.bold())
-                        .foregroundStyle(.brown)
+                    TagView("Stuck", tone: .red, systemImage: "arrow.triangle.2.circlepath")
                 }
+                Spacer(minLength: 0)
             }
 
-            Text(card.term)
-                .font(.system(size: 44, weight: .bold, design: .serif))
-                .multilineTextAlignment(.center)
-                .minimumScaleFactor(0.6)
-                .lineLimit(2)
+            Spacer(minLength: 16)
 
-            HStack(spacing: 10) {
-                if let phonetic = card.phoneticSpelling {
-                    Text(phonetic)
-                        .font(.title3)
-                        .foregroundColor(.secondary)
-                }
-                Button(action: {
-                    if pronunciation.isPlaying {
-                        pronunciation.stopAll()
-                    } else {
-                        pronunciation.speak(word: card.term, audioURL: card.pronunciationUrl)
+            VStack(spacing: 12) {
+                Text(card.term)
+                    .font(.system(size: 42, weight: .bold, design: .serif))
+                    .multilineTextAlignment(.center)
+                    .minimumScaleFactor(0.5)
+                    .lineLimit(2)
+                HStack(spacing: 10) {
+                    if let phonetic = card.phoneticSpelling {
+                        Text(phonetic)
+                            .font(.body)
+                            .foregroundStyle(Color.ink2)
                     }
-                }) {
-                    Image(systemName: pronunciation.isPlaying ? "stop.circle.fill" : "speaker.wave.2.fill")
-                        .font(.title3)
-                        .foregroundColor(.theme)
+                    PronounceButton(term: card.term, audioURL: card.pronunciationUrl)
                 }
-                .accessibilityLabel("Pronounce")
             }
+            .frame(maxWidth: .infinity)
+
+            Spacer(minLength: 16)
+
+            hints
         }
     }
 
-    private var kindBadge: some View {
-        let (title, color): (String, Color) = {
-            if isPractice { return ("PRACTICE", .purple) }
-            switch kind {
-            case .new:      return ("NEW", .theme)
-            case .learning: return ("LEARNING", .orange)
-            case .review:   return ("REVIEW", .green)
-            }
-        }()
-        return Text(title)
-            .font(.caption2.bold())
-            .foregroundStyle(color)
-            .padding(.horizontal, 8).padding(.vertical, 3)
-            .background(color.opacity(0.12))
-            .clipShape(Capsule())
+    private var kindTag: some View {
+        if isPractice { return TagView("Practice") }
+        switch kind {
+        case .new:      return TagView("New", tone: .blue)
+        case .learning: return TagView("Learning", tone: .orange)
+        case .review:   return TagView("Review", tone: .green)
+        }
     }
 
     // MARK: Hints (before reveal)
 
-    @ViewBuilder
     private var hints: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 12) {
             if showSentenceHint, let sentence = card.contextSentence {
-                Text(highlighted(sentence, term: card.term))
+                Text(highlightedSentence(sentence, term: card.term, font: .callout))
                     .font(.callout)
                     .italic()
                     .multilineTextAlignment(.center)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
                     .transition(.opacity)
             }
             if showRootHint, let roots = card.roots, !roots.isEmpty {
                 RootBreakdownView(roots: roots, compact: true)
                     .transition(.opacity)
             }
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 if card.contextSentence != nil && !showSentenceHint {
-                    Button { withAnimation { showSentenceHint = true } } label: {
-                        Label("Sentence hint", systemImage: "text.quote")
-                    }
+                    hintButton("Sentence hint", systemImage: "text.quote") { showSentenceHint = true }
                 }
                 if !(card.roots ?? []).isEmpty && !showRootHint {
-                    Button { withAnimation { showRootHint = true } } label: {
-                        Label("Root hint", systemImage: "leaf")
-                    }
+                    hintButton("Root hint", systemImage: "leaf") { showRootHint = true }
                 }
             }
-            .font(.subheadline)
-            .buttonStyle(.bordered)
-            .tint(.secondary)
         }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func hintButton(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {
+        Button {
+            withAnimation { action() }
+        } label: {
+            Label(title, systemImage: systemImage)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(Color.ink2)
+                .padding(.horizontal, 16)
+                .frame(minHeight: 44)
+                .background(Color.sunken, in: Capsule())
+        }
+        .buttonStyle(.pressable)
     }
 
     // MARK: Answer
 
     private var answer: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            // Meaning
-            VStack(alignment: .leading, spacing: 8) {
-                if let sense = card.keySense, !sense.isEmpty {
-                    Text(sense)
-                        .font(.title3.weight(.semibold))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                if let details = card.detailedMeanings, !details.isEmpty {
-                    ForEach(details, id: \.self) { detail in
-                        if let def = detail.definitions.first {
-                            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                POSBadge(text: detail.partOfSpeech)
-                                Text(def)
-                                    .font(card.keySense == nil ? Font.title3 : Font.subheadline)
-                                    .foregroundStyle(card.keySense == nil ? Color.primary : Color.secondary)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                    }
-                } else {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        POSBadge(text: card.partOfSpeech)
-                        Text(card.meaning).font(.title3)
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(card.term)
+                        .font(.system(size: 26, weight: .bold, design: .serif))
+                        .minimumScaleFactor(0.6)
+                        .lineLimit(1)
+                    if !subtitle.isEmpty {
+                        Text(subtitle)
+                            .font(.subheadline)
+                            .foregroundStyle(Color.ink2)
                     }
                 }
-                if let sentence = card.contextSentence ?? card.examples.first {
-                    Text(highlighted(sentence, term: card.term))
-                        .font(.subheadline)
-                        .italic()
-                        .foregroundColor(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 2)
-                }
+                Spacer(minLength: 0)
+                PronounceButton(term: card.term, audioURL: card.pronunciationUrl)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding()
-            .background(Color(uiColor: .secondarySystemBackground))
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
 
-            // Roots
+            meaning
+                .padding(.top, 14)
+                .overlay(alignment: .top) {
+                    Rectangle().fill(Color.hairline).frame(height: 1)
+                }
+
             if let roots = card.roots, !roots.isEmpty {
-                VStack(alignment: .leading, spacing: 8) {
-                    RootBreakdownView(roots: roots, compact: true)
-                    if let etymology = card.etymology {
-                        Text(etymology)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
+                rootsSection(roots)
             }
 
-            // Best mnemonic (more prominent once you've forgotten it)
             if let best = card.bestMnemonic {
-                VStack(alignment: .leading, spacing: 8) {
-                    MnemonicRow(item: best)
-                    let others = allMnemonics.filter { $0.mnemonic != best.mnemonic }
-                    if !others.isEmpty {
-                        DisclosureGroup(isExpanded: $showMoreMnemonics) {
-                            VStack(alignment: .leading, spacing: 10) {
-                                ForEach(others, id: \.self) { MnemonicRow(item: $0) }
-                            }
-                            .padding(.top, 6)
-                        } label: {
-                            Text("\(others.count) more").font(.caption.bold())
-                        }
-                        .tint(.purple)
-                    }
-                }
-                .padding()
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.purple.opacity(card.lapses > 0 ? 0.14 : 0.07))
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                mnemonicSection(best)
             }
 
-            // Synonyms + meaning group (Sentence Equivalence practice)
             if !card.synonyms.isEmpty || !groupmates.isEmpty {
-                VStack(alignment: .leading, spacing: 8) {
-                    if !card.synonyms.isEmpty {
-                        Text("Synonyms").font(.caption.bold()).foregroundStyle(.green)
-                        ChipCloud(items: Array(card.synonyms.prefix(5)), color: .green)
-                    }
-                    if let group = card.meaningGroup, !groupmates.isEmpty {
-                        Text("Your “\(group)” words").font(.caption.bold()).foregroundStyle(.teal)
-                        ChipCloud(items: Array(groupmates.prefix(6)), color: .teal)
+                relatedSection
+            }
+        }
+    }
+
+    /// "əb-ˈstre-p(ə-)rəs · adjective"
+    private var subtitle: String {
+        [card.phoneticSpelling, card.partOfSpeech.isEmpty ? nil : card.partOfSpeech]
+            .compactMap { $0 }
+            .joined(separator: " · ")
+    }
+
+    private var meaning: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            let details = (card.detailedMeanings ?? []).filter { !$0.definitions.isEmpty }
+            if let sense = card.keySense, !sense.isEmpty {
+                Eyebrow("GRE sense", color: Tone.blue.ink)
+                Text(sense)
+                    .font(.serif(.title3))
+                    .fixedSize(horizontal: false, vertical: true)
+                ForEach(details, id: \.self) { detail in
+                    definitionLine(detail, showsPartOfSpeech: details.count > 1)
+                }
+            } else if let first = details.first, let definition = first.definitions.first {
+                Text(definition)
+                    .font(.serif(.title3))
+                    .fixedSize(horizontal: false, vertical: true)
+                ForEach(details.dropFirst(), id: \.self) { detail in
+                    definitionLine(detail, showsPartOfSpeech: true)
+                }
+            } else {
+                Text(card.meaning)
+                    .font(.serif(.title3))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let sentence = card.contextSentence ?? card.examples.first {
+                Text(highlightedSentence("“\(sentence)”", term: card.term))
+                    .font(.subheadline)
+                    .italic()
+                    .foregroundStyle(Color.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 2)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func definitionLine(_ detail: MeaningDetails, showsPartOfSpeech: Bool) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            if showsPartOfSpeech {
+                Text(detail.partOfSpeech)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Tone.blue.ink)
+            }
+            Text(detail.definitions.first ?? "")
+                .font(.subheadline)
+                .foregroundStyle(Color.ink2)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func rootsSection(_ roots: [RootPart]) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Eyebrow("Roots", color: Tone.orange.ink, systemImage: "leaf")
+            RootBreakdownView(roots: roots, compact: true)
+            if let etymology = card.etymology, !etymology.isEmpty {
+                Text(etymology)
+                    .font(.caption)
+                    .foregroundStyle(Color.ink2)
+                    .lineLimit(3)
+            }
+        }
+    }
+
+    private func mnemonicSection(_ best: MnemonicItem) -> some View {
+        let others = allMnemonics.filter { $0.mnemonic != best.mnemonic }
+        let type = best.type ?? ""
+        return VStack(alignment: .leading, spacing: 6) {
+            Eyebrow(type.isEmpty ? "Mnemonic" : "Mnemonic · \(type)",
+                    color: Tone.purple.ink, systemImage: "sparkles")
+            Text(best.mnemonic)
+                .font(.callout.weight(.semibold))
+                .fixedSize(horizontal: false, vertical: true)
+            if !best.explanation.isEmpty {
+                Text(best.explanation)
+                    .font(.footnote)
+                    .foregroundStyle(Color.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if !others.isEmpty {
+                if showMoreMnemonics {
+                    ForEach(others, id: \.self) { item in
+                        MnemonicRow(item: item)
+                            .padding(.top, 8)
                     }
                 }
+                Button {
+                    withAnimation(.snappy) { showMoreMnemonics.toggle() }
+                } label: {
+                    HStack(spacing: 4) {
+                        Text(showMoreMnemonics ? "Show less" : "\(others.count) more")
+                        Image(systemName: "chevron.down")
+                            .rotationEffect(.degrees(showMoreMnemonics ? 180 : 0))
+                    }
+                }
+                .buttonStyle(.quietAction(Tone.purple.ink))
+            }
+        }
+        .mnemonicPanel()
+    }
+
+    private var relatedSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if !card.synonyms.isEmpty {
+                Eyebrow("Synonyms")
+                ChipCloud(items: Array(card.synonyms.prefix(5)))
+            }
+            if let group = card.meaningGroup, !groupmates.isEmpty {
+                Eyebrow("Your “\(group)” words", color: Tone.teal.ink)
+                    .padding(.top, card.synonyms.isEmpty ? 0 : 4)
+                ChipCloud(items: Array(groupmates.prefix(6)), kind: .group)
             }
         }
     }
@@ -368,67 +430,48 @@ struct FlashcardView: View {
     // MARK: Rating
 
     private var ratingBar: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             if isPractice {
-                RatingButton(title: "Missed", subtitle: nil, color: .red) { onRate(.again) }
-                RatingButton(title: "Got it", subtitle: nil, color: .green) { onRate(.good) }
+                RatingButton(title: "Missed it", subtitle: nil, tone: .red) { onRate(.again) }
+                RatingButton(title: "Got it", subtitle: nil, tone: .green) { onRate(.good) }
             } else {
-                RatingButton(title: "Again", subtitle: intervalLabels[.again], color: .red) { onRate(.again) }
-                RatingButton(title: "Hard", subtitle: intervalLabels[.hard], color: .orange) { onRate(.hard) }
-                RatingButton(title: "Good", subtitle: intervalLabels[.good], color: .green) { onRate(.good) }
-                RatingButton(title: "Easy", subtitle: intervalLabels[.easy], color: .theme) { onRate(.easy) }
+                RatingButton(title: "Again", subtitle: intervalLabels[.again], tone: .red) { onRate(.again) }
+                RatingButton(title: "Hard", subtitle: intervalLabels[.hard], tone: .orange) { onRate(.hard) }
+                RatingButton(title: "Good", subtitle: intervalLabels[.good], tone: .green) { onRate(.good) }
+                RatingButton(title: "Easy", subtitle: intervalLabels[.easy], tone: .blue) { onRate(.easy) }
             }
         }
-        .padding(.horizontal)
-        .padding(.vertical, 14)
-        .background(Color(uiColor: .systemBackground))
-    }
-
-    /// Bolds the word (or its inflected form) inside an example sentence.
-    private func highlighted(_ sentence: String, term: String) -> AttributedString {
-        var text = AttributedString(sentence)
-        let stem = String(term.prefix(max(4, term.count - 2)))
-        guard let match = sentence.range(of: stem, options: .caseInsensitive) else { return text }
-        var end = match.upperBound
-        while end < sentence.endIndex, sentence[end].isLetter {
-            end = sentence.index(after: end)
-        }
-        let found = String(sentence[match.lowerBound..<end])
-        if let range = text.range(of: found) {
-            var emphasis = AttributeContainer()
-            emphasis.font = Font.subheadline.bold().italic()
-            emphasis.foregroundColor = Color.primary
-            text[range].mergeAttributes(emphasis)
-        }
-        return text
+        .padding(.horizontal, 16)
+        .padding(.top, 12)
+        .padding(.bottom, 8)
     }
 }
 
+/// Calm tinted button with the next interval written out ("6 days").
 struct RatingButton: View {
     let title: String
     let subtitle: String?
-    let color: Color
+    let tone: Tone
     let action: () -> Void
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Radius.block, style: .continuous)
         Button(action: action) {
-            VStack(spacing: 2) {
+            VStack(spacing: 1) {
                 Text(title)
-                    .font(.subheadline.bold())
+                    .font(.subheadline.weight(.semibold))
                 if let subtitle {
                     Text(subtitle)
-                        .font(.caption2.monospacedDigit())
-                        .opacity(0.85)
+                        .font(.caption.weight(.medium))
+                        .monospacedDigit()
                 }
             }
-            .foregroundColor(color == .theme ? .black : .white)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, subtitle == nil ? 14 : 9)
-            .background(
-                LinearGradient(gradient: Gradient(colors: [color.opacity(0.75), color]), startPoint: .topLeading, endPoint: .bottomTrailing)
-            )
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .shadow(color: color.opacity(0.35), radius: 4, x: 0, y: 2)
+            .foregroundStyle(tone.ink)
+            .frame(maxWidth: .infinity, minHeight: 56)
+            .background(tone.fill, in: shape)
+            .contentShape(shape)
         }
+        .buttonStyle(.pressable)
+        .accessibilityLabel(subtitle.map { "\(title), next in \($0)" } ?? title)
     }
 }

@@ -95,29 +95,36 @@ enum SRSEngine {
 
     // MARK: - Read-only helpers for the UI
 
-    /// Labels for the four buttons: ["again": "1m", "good": "3d", …]
+    /// Labels for the four buttons: ["again": "1m", "good": "3d", …],
+    /// or with `long: true` ["again": "1 min", "good": "3 days", …].
     static func intervalLabels(for data: SRSData, at now: Date = Date(),
-                               scheduler: FSRSScheduler = StudySettings.scheduler) -> [ReviewRating: String] {
+                               scheduler: FSRSScheduler = StudySettings.scheduler,
+                               long: Bool = false) -> [ReviewRating: String] {
         let state = memoryState(from: data, scheduler: scheduler)
         var labels: [ReviewRating: String] = [:]
         for (rating, next) in scheduler.preview(state, at: now) {
-            labels[rating] = formatInterval(from: now, to: next.due, days: next.scheduledDays)
+            labels[rating] = formatInterval(from: now, to: next.due, days: next.scheduledDays, long: long)
         }
         return labels
     }
 
-    static func formatInterval(from now: Date, to due: Date, days: Int) -> String {
+    static func formatInterval(from now: Date, to due: Date, days: Int, long: Bool = false) -> String {
         if days <= 0 {
             let minutes = max(1, Int((due.timeIntervalSince(now) / 60).rounded()))
-            return minutes < 60 ? "\(minutes)m" : "\(minutes / 60)h"
+            if minutes < 60 { return long ? "\(minutes) min" : "\(minutes)m" }
+            return long ? "\(minutes / 60) h" : "\(minutes / 60)h"
         }
         switch days {
-        case ..<30:  return "\(days)d"
+        case ..<30:
+            if long { return days == 1 ? "1 day" : "\(days) days" }
+            return "\(days)d"
         case ..<365:
             let months = Double(days) / 30.4
-            return months < 10 ? String(format: "%.1fmo", months) : "\(Int(months.rounded()))mo"
+            let value = months < 10 ? String(format: "%.1f", months) : "\(Int(months.rounded()))"
+            return long ? "\(value) mo" : "\(value)mo"
         default:
-            return String(format: "%.1fy", Double(days) / 365.0)
+            let value = String(format: "%.1f", Double(days) / 365.0)
+            return long ? "\(value) yr" : "\(value)y"
         }
     }
 
