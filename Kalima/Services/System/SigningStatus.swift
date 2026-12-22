@@ -8,7 +8,7 @@ enum SigningStatus {
     /// nil in the simulator (no embedded profile).
     static let expirationDate: Date? = EmbeddedProfile.expirationDate
 
-    /// The app that installed this copy, or nil when it came from Xcode.
+    /// The app that installed this copy, or nil when it came from Xcode or iloader.
     /// SideStore and AltStore each register a URL scheme in the apps they sign.
     static let storeName: String? = {
         let types = Bundle.main.object(forInfoDictionaryKey: "CFBundleURLTypes") as? [[String: Any]] ?? []
@@ -21,9 +21,9 @@ enum SigningStatus {
     /// How to renew this copy, in one sentence.
     static var renewHint: String {
         switch storeName {
-        case "SideStore": return "Turn on LocalDevVPN, open SideStore and tap Refresh All."
+        case "SideStore": return "Turn on the VPN you use with SideStore, open SideStore and tap Refresh All."
         case "AltStore": return "Open AltStore on the same Wi-Fi as AltServer and tap Refresh All."
-        default: return "Keep your Mac awake on the same Wi-Fi so the auto-refresh can run, or plug in your iPhone and press Run in Xcode."
+        default: return "Reinstall it over this copy with Xcode or iloader. If your Mac refreshes it automatically, keep the Mac awake on the same Wi-Fi."
         }
     }
 

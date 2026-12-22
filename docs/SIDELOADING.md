@@ -11,12 +11,13 @@ The app shows the expiry date in Settings, warns on the dashboard when less than
 A free account can have 3 sideloaded apps at a time (SideStore is one of them)
 and register 10 App IDs per week. kalima uses 2 App IDs: the app and its widget.
 
-## SideStore or AltStore
+## AltStore, SideStore or iloader
 
 See [Install](../README.md#install). To renew:
 
-- **SideStore**: connect LocalDevVPN, open SideStore, tap **Refresh All**.
 - **AltStore**: be on the same Wi-Fi as the computer running AltServer, tap **Refresh All**.
+- **SideStore**: connect its VPN (WireGuard or LocalDevVPN), open SideStore, tap **Refresh All**.
+- **iloader**: connect the phone and import the latest `Kalima.ipa` again.
 
 ## Built with Xcode: refresh automatically from your Mac
 
