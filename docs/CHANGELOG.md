@@ -2,6 +2,12 @@
 
 Each release is tagged `vX.Y.Z`. See [RELEASING.md](RELEASING.md).
 
+## v2.2.1 — install help (Dec 2026)
+
+- The expiry reminder no longer asks for LocalDevVPN, which Apple removed from the App Store.
+- The reminder also covers copies installed with iloader.
+- The install guide now recommends AltStore, and explains SideStore with WireGuard and installing with iloader.
+
 ## v2.2.0 — first public release (Dec 2026)
 
 - No account needed: tap Start learning and your words stay on your device.

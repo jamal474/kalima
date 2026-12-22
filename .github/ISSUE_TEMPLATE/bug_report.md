@@ -26,7 +26,7 @@ Steps to reproduce the behavior:
  - **Device:** [e.g. iPhone 15 Pro, Simulator]
  - **OS:** [e.g. iOS 26.2]
  - **App Version:** [shown at the bottom of Settings]
- - **Installed with:** [SideStore, AltStore, Xcode, other]
+ - **Installed with:** [AltStore, SideStore, iloader, Xcode, other]
 
 ## Additional Context
 <!-- Add any other context about the problem here (e.g., was a specific AI integration like Groq or ElevenLabs failing? Did the SRS engine schedule something unexpectedly?). -->

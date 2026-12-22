@@ -26,28 +26,42 @@ You need an iPhone or iPad on **iOS 26 or later**. kalima isn't on the App Store
 
 | | You need | Keeping it working |
 |---|---|---|
-| **[SideStore](#sidestore-recommended)** (recommended) | Any computer, once | Refresh on the phone every 7 days |
-| **[AltStore](#altstore)** | A Mac or Windows PC | Refreshes over Wi-Fi while AltServer runs on the computer |
+| **[AltStore](#altstore-recommended)** (recommended) | A Mac or Windows PC | Renews over Wi-Fi while AltServer runs on the computer |
+| **[SideStore](#sidestore)** | Any computer, once | Renew on the phone every 7 days. Needs extra VPN setup |
+| **[iloader](#iloader)** | Any computer and a cable | Plug in and reinstall every 7 days. No automatic updates |
 | **[Xcode](#build-it-yourself)** | A Mac with Xcode 26 | Reinstall every 7 days, or let the script do it daily |
 
 The 7 days are Apple's limit for free accounts. Refreshing keeps your words. Deleting the app deletes them, so save a backup first (Settings → Backup).
 
-### SideStore (recommended)
+### AltStore (recommended)
 
-1. Install [SideStore](https://docs.sidestore.io/docs/installation/prerequisites) by following its guide. You use a computer once, with [iloader](https://github.com/nab138/iloader), and the free LocalDevVPN app on your phone.
-2. With LocalDevVPN connected, open SideStore → **Sources** → **+** and paste:
+1. Install AltServer on your computer and AltStore Classic on your phone by following the guide at [altstore.io](https://altstore.io).
+2. In AltStore, open **Sources** → **+** and paste:
    ```
    https://github.com/jamal474/Kalima/releases/latest/download/source.json
    ```
 3. Open the **kalima** source and install the app. If you're asked about app extensions, keep them: that's the widget.
 
-New versions then show up in SideStore. Once a week, connect LocalDevVPN and tap **Refresh All**.
+New versions then show up in AltStore. At least once a week, be on the same Wi-Fi as AltServer and tap **Refresh All** under My Apps.
 
-### AltStore
+### SideStore
 
-Install [AltStore Classic](https://altstore.io), then add the same address under **Sources**.
+SideStore renews apps on the phone itself, through a VPN app that stays on the device. Its usual one, LocalDevVPN, was removed from the App Store in December 2026. If you downloaded it before, get it again from your App Store purchases and just connect it. Otherwise use the free WireGuard app, which doesn't work for everyone yet:
 
-You can also download `Kalima.ipa` from [Releases](https://github.com/jamal474/Kalima/releases/latest) and install it with any sideloading tool, but you won't get updates.
+1. Install SideStore 0.7.0 or later with [iloader](https://github.com/nab138/iloader), following [its guide](https://docs.sidestore.io/docs/installation/install).
+2. Install **WireGuard** from the App Store.
+3. In SideStore, go to **Settings → User Customizations → Export WireGuard Config**. Open the file in WireGuard and allow the VPN configuration.
+4. Back in **User Customizations**, turn on **EMProxy (WireGuard) Server** and tap **Restart Now**.
+5. Reopen SideStore, go to **Settings → Developer Options** and tap **Start EMProxy**. Then turn on the connection in WireGuard.
+6. Add the same address as above under **Sources** and install kalima.
+
+Once a week, connect the VPN and tap **Refresh All**.
+
+### iloader
+
+Download [Kalima.ipa](https://github.com/jamal474/Kalima/releases/latest/download/Kalima.ipa), connect your phone, and choose **Import IPA** in [iloader](https://github.com/nab138/iloader). Do the same again within 7 days, or to update.
+
+If iloader can't sign in and shows **Auth error -29004**, update iloader, pick another **Anisette Server** in its Settings, click **Reset Anisette State** and sign in again.
 
 ### Build it yourself
 
