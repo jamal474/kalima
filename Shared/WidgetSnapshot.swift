@@ -5,8 +5,13 @@ import Foundation
 // App Group container; the widget only ever reads it.
 
 nonisolated enum KalimaShared {
-    /// Must match the App Groups entitlement of both targets.
-    static let appGroupID = "group.com.shabbirjamal.kalima"
+    /// The group shared by the app and the widget, taken from the signing profile
+    /// because it differs per copy (see `EmbeddedProfile.appGroups`). The simulator
+    /// has no profile, so there it's the default from Config/Kalima.xcconfig.
+    static let appGroupID: String = EmbeddedProfile.appGroups.first ?? {
+        let bundleID = Bundle.main.bundleIdentifier ?? "sh.sabo.kalima"
+        return "group." + bundleID.replacingOccurrences(of: ".KalimaWidgetExtension", with: "")
+    }()
     static let snapshotFileName = "widget-snapshot.json"
     static let widgetKind = "HardWordsWidget"
 

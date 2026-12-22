@@ -30,7 +30,7 @@ MINUTE="${2:-30}"
 
 # launchd starts a tiny wrapper that lives off the external drive. It runs the
 # repo's refresh script (so script fixes apply without reinstalling) and falls
-# back to a saved copy that reports "drive not connected" if the T7 is unplugged.
+# back to a saved copy that reports a missing project if an external drive is unplugged.
 mkdir -p "$SUPPORT" "$HOME/Library/LaunchAgents" "$HOME/Library/Logs"
 cp "$SCRIPT_DIR/refresh-kalima.sh" "$SUPPORT/refresh-kalima.sh"
 cat > "$SUPPORT/run.sh" <<'WRAPPER'

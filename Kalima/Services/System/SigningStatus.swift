@@ -6,17 +6,26 @@ import UserNotifications
 enum SigningStatus {
 
     /// nil in the simulator (no embedded profile).
-    static let expirationDate: Date? = {
-        guard let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
-              let data = try? Data(contentsOf: url),
-              let start = data.range(of: Data("<?xml".utf8)),
-              let end = data.range(of: Data("</plist>".utf8)),
-              start.lowerBound < end.upperBound else { return nil }
-        let plistData = data.subdata(in: start.lowerBound..<end.upperBound)
-        guard let plist = try? PropertyListSerialization.propertyList(from: plistData, format: nil) as? [String: Any]
-        else { return nil }
-        return plist["ExpirationDate"] as? Date
+    static let expirationDate: Date? = EmbeddedProfile.expirationDate
+
+    /// The app that installed this copy, or nil when it came from Xcode.
+    /// SideStore and AltStore each register a URL scheme in the apps they sign.
+    static let storeName: String? = {
+        let types = Bundle.main.object(forInfoDictionaryKey: "CFBundleURLTypes") as? [[String: Any]] ?? []
+        let schemes = types.flatMap { $0["CFBundleURLSchemes"] as? [String] ?? [] }
+        if schemes.contains(where: { $0.hasPrefix("sidestore-") }) { return "SideStore" }
+        if schemes.contains(where: { $0.hasPrefix("altstore-") }) { return "AltStore" }
+        return nil
     }()
+
+    /// How to renew this copy, in one sentence.
+    static var renewHint: String {
+        switch storeName {
+        case "SideStore": return "Turn on LocalDevVPN, open SideStore and tap Refresh All."
+        case "AltStore": return "Open AltStore on the same Wi-Fi as AltServer and tap Refresh All."
+        default: return "Keep your Mac awake on the same Wi-Fi so the auto-refresh can run, or plug in your iPhone and press Run in Xcode."
+        }
+    }
 
     static var timeLeft: TimeInterval? {
         expirationDate.map { $0.timeIntervalSinceNow }
@@ -51,8 +60,7 @@ enum SigningStatus {
             guard fireDate > Date() else { continue }
             let content = UNMutableNotificationContent()
             content.title = "kalima needs a refresh"
-            content.body = "The free signing runs out \(when). Keep your Mac awake on the same Wi-Fi so the "
-                + "auto-refresh can run, or plug in your iPhone and press Run in Xcode."
+            content.body = "The free signing runs out \(when). \(renewHint)"
             content.sound = .default
             let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: fireDate)
             let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)

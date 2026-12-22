@@ -1,0 +1,8 @@
+// Optional. Copy to Config/Local.xcconfig (git-ignored) to keep your signing
+// settings out of the project file.
+
+// Your 10-character Team ID.
+DEVELOPMENT_TEAM = ABCDE12345
+
+// Optional: your own bundle ID. Changing it later installs a second, empty app.
+// KALIMA_BUNDLE_ID = com.example.kalima

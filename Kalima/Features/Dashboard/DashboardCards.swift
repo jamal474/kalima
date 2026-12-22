@@ -362,7 +362,7 @@ struct SigningBanner: View {
                 Text("App signing ends \(expiry, format: .relative(presentation: .named))")
                     .font(.subheadline.bold())
                     .foregroundStyle(Tone.orange.ink)
-                Text("Keep your Mac awake on the same Wi-Fi so the auto-refresh can reinstall kalima, or plug in and press Run in Xcode. Your words are safe either way.")
+                Text("\(SigningStatus.renewHint) Your words are safe either way.")
                     .font(.footnote)
                     .foregroundStyle(Color.ink2)
                     .fixedSize(horizontal: false, vertical: true)

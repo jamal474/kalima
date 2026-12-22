@@ -4,8 +4,10 @@ import CryptoKit
 /// AES-256-GCM helpers for encrypting API keys before Firestore storage.
 ///
 /// Key derivation: SHA-256(uid + appSalt)
-/// This means each user's keys are encrypted with a unique key derived from their
-/// Firebase UID. Even a Firestore data leak exposes only ciphertext.
+///
+/// This only hides keys from a casual look at the console. The UID is part of the
+/// document path and the salt is public, so anyone who can read the database can
+/// decrypt them. What protects the data is `firestore.rules`.
 enum CryptoHelpers {
 
     /// Must match across all app versions — changing this invalidates stored keys.

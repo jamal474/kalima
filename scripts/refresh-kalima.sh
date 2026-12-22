@@ -21,7 +21,6 @@ DERIVED="$HOME/Library/Developer/Kalima-AutoRefresh"
 LOG="$HOME/Library/Logs/kalima-refresh.log"
 BUILD_LOG="$HOME/Library/Logs/kalima-build.log"     # full xcodebuild output of the last run
 RENEW_WITHIN_HOURS="${RENEW_WITHIN_HOURS:-48}"
-BUNDLE_IDS=("com.shabbirjamal" "com.shabbirjamal.KalimaWidget")
 FORCE=0
 [[ "${1:-}" == "--force" ]] && FORCE=1
 
@@ -56,6 +55,13 @@ if [[ -z "${DEVELOPER_DIR:-}" || "$DEVELOPER_DIR" != *".app/Contents/Developer"*
   fi
 fi
 log "Xcode: ${DEVELOPER_DIR%/Contents/Developer}"
+
+# The bundle ID depends on Config/Local.xcconfig and the team picked in Xcode.
+APP_BUNDLE_ID="$(xcodebuild -project "$PROJECT_DIR/Kalima.xcodeproj" -target Kalima \
+  -configuration "$CONFIGURATION" -showBuildSettings 2>/dev/null \
+  | awk '$1 == "PRODUCT_BUNDLE_IDENTIFIER" { print $3; exit }')"
+[[ -n "$APP_BUNDLE_ID" ]] || fail "Couldn't read the project settings. Open Kalima.xcodeproj in Xcode once."
+BUNDLE_IDS=("$APP_BUNDLE_ID" "$APP_BUNDLE_ID.KalimaWidgetExtension")
 
 # 2. Find the iPhone ─────────────────────────────────────────────────────────
 DEVICES_JSON="$(mktemp)"

@@ -1,5 +1,17 @@
 # Changelog
 
+Each release is tagged `vX.Y.Z`. See [RELEASING.md](RELEASING.md).
+
+## v2.2.0 — first public release (Dec 2026)
+
+- No account needed: tap Start learning and your words stay on your device.
+- Backup: save your words, schedule and review history to a file, and restore them on any device.
+- Install and update from SideStore or AltStore with one source address.
+- The widget works however the app was signed.
+- Expiry reminders tell you how to renew the way you installed it.
+- Settings links straight to each free key.
+- Anyone can build it: pick a team in Xcode and the bundle ID follows. Cloud sync is now optional.
+
 ## v2.1 — one look (Oct 2026)
 
 **Design**

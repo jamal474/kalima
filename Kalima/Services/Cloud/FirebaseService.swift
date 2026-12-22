@@ -8,24 +8,10 @@ class FirebaseService: ObservableObject {
     static let shared = FirebaseService()
     private init() {}
 
-    /// Fetched securely from GoogleService-Info.plist (gitignored)
-    private var apiKey: String {
-        guard let path = Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist"),
-              let dict = NSDictionary(contentsOfFile: path) as? [String: Any],
-              let key = dict["API_KEY"] as? String else {
-            fatalError("🚨 Missing GoogleService-Info.plist. Please download it from Firebase Console and add it to your Xcode project to use Firebase REST APIs.")
-        }
-        return key
-    }
-    
-    private var projectID: String {
-        guard let path = Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist"),
-              let dict = NSDictionary(contentsOfFile: path) as? [String: Any],
-              let pid = dict["PROJECT_ID"] as? String else {
-            fatalError("🚨 Missing GoogleService-Info.plist. Please download it from Firebase Console and add it to your Xcode project to use Firebase REST APIs.")
-        }
-        return pid
-    }
+    // Empty when this copy has no cloud set up; nothing calls the service then,
+    // because signing in needs `CloudConfig.isConfigured`.
+    private var apiKey: String { CloudConfig.apiKey }
+    private var projectID: String { CloudConfig.projectID }
 
     // ─────────────────────────────────────────────
     // MARK: Authentication
@@ -128,7 +114,8 @@ class FirebaseService: ObservableObject {
                     uid: String, idToken: String) async throws {
         guard let url = apiKeysURL(uid: uid) else { throw URLError(.badURL) }
 
-        // Encrypt before upload — plaintext never leaves the device
+        // Encrypted so keys aren't readable at a glance in the console. See the
+        // note in CryptoHelpers: the Firestore rules are the real protection.
         let fields: [String: Any] = [
             "gemini":         ["stringValue": (try? CryptoHelpers.encrypt(gemini,         uid: uid)) ?? gemini],
             "elevenLabs":     ["stringValue": (try? CryptoHelpers.encrypt(elevenLabs,     uid: uid)) ?? elevenLabs],
