@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import UniformTypeIdentifiers
 
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
@@ -25,6 +26,12 @@ struct SettingsView: View {
     @State private var mwKey: String = ""
     @State private var groqKey: String = ""
     @State private var showSavedAlert = false
+
+    // Backup
+    @State private var backupDocument: BackupDocument?
+    @State private var isExporting = false
+    @State private var isImporting = false
+    @State private var backupMessage: String?
 
     private var appVersion: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
@@ -53,6 +60,7 @@ struct SettingsView: View {
                 studySection
                 greSection
                 mnemonicSection
+                backupSection
                 signingSection
                 keysSection
                 dictionarySection
@@ -68,11 +76,13 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    Button(role: .destructive) {
-                        auth.logout()
-                        dismiss()
-                    } label: {
-                        HStack { Spacer(); Text("Sign out"); Spacer() }
+                    if auth.isLoggedIn {
+                        Button(role: .destructive) {
+                            auth.logout()
+                            dismiss()
+                        } label: {
+                            HStack { Spacer(); Text("Sign out"); Spacer() }
+                        }
                     }
                 } footer: {
                     VStack(spacing: 6) {
@@ -107,7 +117,7 @@ struct SettingsView: View {
             .alert("Keys saved", isPresented: $showSavedAlert) {
                 Button("OK", role: .cancel) { }
             } message: {
-                Text("They're stored on this iPhone and, encrypted, in your account.")
+                Text(auth.isLoggedIn ? "They're stored on this device and in your account." : "They're stored on this device.")
             }
         }
     }
@@ -132,10 +142,16 @@ struct SettingsView: View {
                         .foregroundStyle(Color.ink2)
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(auth.userName).font(.serif(.headline))
-                    Text(auth.userEmail.isEmpty ? "Not signed in" : auth.userEmail)
+                    Text(auth.isLoggedIn ? auth.userName : "On this device").font(.serif(.headline))
+                    Text(auth.isLoggedIn ? auth.userEmail : "No account. Your words are saved here only.")
                         .font(.subheadline)
                         .foregroundStyle(Color.ink2)
+                }
+            }
+            if !auth.isLoggedIn && CloudConfig.isConfigured {
+                Button("Sign in to sync") {
+                    dismiss()
+                    auth.leaveGuestMode()
                 }
             }
         }
@@ -206,6 +222,48 @@ struct SettingsView: View {
         }
     }
 
+    private var backupSection: some View {
+        Section {
+            Button("Save a backup file") {
+                do {
+                    backupDocument = BackupDocument(data: try BackupService.export(context: modelContext))
+                    isExporting = true
+                } catch {
+                    backupMessage = "Couldn't make the backup: \(error.localizedDescription)"
+                }
+            }
+            .disabled(words.isEmpty)
+            .fileExporter(isPresented: $isExporting, document: backupDocument, contentType: .json,
+                          defaultFilename: "kalima-backup") { result in
+                switch result {
+                case .success: backupMessage = "Backup saved."
+                case .failure(let error): backupMessage = "Couldn't save the backup: \(error.localizedDescription)"
+                }
+            }
+            Button("Restore from a backup") { isImporting = true }
+                .fileImporter(isPresented: $isImporting, allowedContentTypes: [.json], onCompletion: restore)
+            if let backupMessage {
+                Text(backupMessage).font(.footnote).foregroundStyle(Color.ink2)
+            }
+        } header: {
+            Text("Backup")
+        } footer: {
+            Text("One file with your words, schedule and review history, but not your API keys. Restoring merges it with what's here and never deletes a word. Deleting the app deletes its words, so save a backup first.")
+        }
+    }
+
+    private func restore(_ result: Result<URL, Error>) {
+        do {
+            let url = try result.get()
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            let summary = try BackupService.restore(Data(contentsOf: url), context: modelContext)
+            backupMessage = "Added \(summary.added), updated \(summary.updated), left \(summary.skipped) as they were."
+        } catch {
+            backupMessage = "Couldn't restore: \(error.localizedDescription)"
+        }
+    }
+
     private var signingSection: some View {
         Section {
             if let expiry = SigningStatus.expirationDate {
@@ -219,32 +277,35 @@ struct SettingsView: View {
         } header: {
             Text("App signing")
         } footer: {
-            Text("Free Apple accounts sign apps for 7 days. Run bash scripts/install-auto-refresh.sh on your Mac once, and it reinstalls kalima over Wi-Fi every day. Your words are kept.")
+            Text("Free Apple accounts sign apps for 7 days. \(SigningStatus.renewHint) Your words are kept.")
         }
     }
 
     private var keysSection: some View {
         Section {
             keyField(title: "Groq API Key", icon: "bolt.fill", color: Tone.green.ink,
-                     caption: "Main AI engine — free (openai/gpt-oss-120b). console.groq.com/keys",
+                     caption: "Main AI engine, free tier.", link: "https://console.groq.com/keys",
                      text: $groqKey)
             keyField(title: "Gemini API Key", icon: "sparkles", color: Tone.purple.ink,
-                     caption: "Backup AI — free tier (Gemini Flash). aistudio.google.com/apikey",
+                     caption: "Backup AI, free tier (Gemini Flash).", link: "https://aistudio.google.com/apikey",
                      text: $geminiKey)
             keyField(title: "ElevenLabs API Key", icon: "waveform", color: Tone.orange.ink,
                      caption: "Optional natural voice. Audio is cached, so each word uses the free quota once.",
+                     link: "https://elevenlabs.io/app/settings/api-keys",
                      text: $elevenLabsKey)
         } header: {
             Text("AI")
         } footer: {
-            Text("Keys are stored on your device and, encrypted, in your cloud account.")
+            Text("With a free Groq or Gemini key you get roots, mnemonics and GRE sentences. Definitions and reviews work without any key. "
+                 + (auth.isLoggedIn ? "Keys are stored on your device and in your cloud account." : "Keys are stored only on this device."))
         }
     }
 
     private var dictionarySection: some View {
         Section {
             keyField(title: "Merriam-Webster API Key", icon: "text.book.closed.fill", color: Tone.blue.ink,
-                     caption: "Definitions, audio and etymology (roots). Free at dictionaryapi.com.",
+                     caption: "Definitions, audio and etymology (roots). Free for non-commercial use.",
+                     link: "https://dictionaryapi.com/register/index",
                      text: $mwKey)
         } header: {
             Text("Dictionary")
@@ -254,7 +315,7 @@ struct SettingsView: View {
     }
 
     private func keyField(title: String, icon: String, color: Color, caption: String,
-                          text: Binding<String>) -> some View {
+                          link: String, text: Binding<String>) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Label {
                 Text(title).font(.subheadline).fontWeight(.medium)
@@ -265,6 +326,12 @@ struct SettingsView: View {
                 .font(.caption)
                 .foregroundStyle(Color.ink2)
                 .padding(.leading, 28)
+            if text.wrappedValue.isEmpty, let url = URL(string: link) {
+                Link("Get a key", destination: url)
+                    .buttonStyle(.borderless)   // only the link is tappable, not the row
+                    .font(.caption.weight(.medium))
+                    .padding(.leading, 28)
+            }
             SecureField("Paste key here…", text: text)
                 .font(.caption)
                 .padding(.leading, 28)

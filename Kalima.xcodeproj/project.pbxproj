@@ -45,6 +45,8 @@
 		3D00DE312FA50FCE007A3D69 /* KalimaTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KalimaTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		3DAD0B3F2F72FDAE000261E9 /* Kalima.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Kalima.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		3DBE00022FB1000000000001 /* KalimaWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = KalimaWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		3DC0A0012FC1000000000001 /* Kalima.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Kalima.xcconfig; sourceTree = "<group>"; };
+		3DC0A0032FC1000000000001 /* Local.xcconfig.example */ = {isa = PBXFileReference; lastKnownFileType = text; path = Local.xcconfig.example; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -115,8 +117,18 @@
 				3DBE00042FB1000000000001 /* Shared */,
 				3DBE00032FB1000000000001 /* KalimaWidget */,
 				3D00DE322FA50FCE007A3D69 /* KalimaTests */,
+				3DC0A0022FC1000000000001 /* Config */,
 				3DAD0B402F72FDAE000261E9 /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		3DC0A0022FC1000000000001 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				3DC0A0012FC1000000000001 /* Kalima.xcconfig */,
+				3DC0A0032FC1000000000001 /* Local.xcconfig.example */,
+			);
+			path = Config;
 			sourceTree = "<group>";
 		};
 		3DAD0B402F72FDAE000261E9 /* Products */ = {
@@ -313,11 +325,8 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = D4SLF4Q44J;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.shabbirjamal.KalimaTests;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(KALIMA_BUNDLE_ID).KalimaTests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -334,11 +343,8 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = D4SLF4Q44J;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.shabbirjamal.KalimaTests;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(KALIMA_BUNDLE_ID).KalimaTests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -352,6 +358,7 @@
 		};
 		3DAD0B482F72FDB2000261E9 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 3DC0A0012FC1000000000001 /* Kalima.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
@@ -415,6 +422,7 @@
 		};
 		3DAD0B492F72FDB2000261E9 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 3DC0A0012FC1000000000001 /* Kalima.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
@@ -476,8 +484,6 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Kalima/Kalima.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = D4SLF4Q44J;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = kalima;
@@ -490,8 +496,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.shabbirjamal;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(KALIMA_BUNDLE_ID)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -510,8 +515,6 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Kalima/Kalima.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = D4SLF4Q44J;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = kalima;
@@ -524,8 +527,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.shabbirjamal;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(KALIMA_BUNDLE_ID)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -542,8 +544,6 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = KalimaWidget/KalimaWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = D4SLF4Q44J;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = KalimaWidget/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = kalima;
@@ -553,8 +553,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.shabbirjamal.KalimaWidget;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(KALIMA_BUNDLE_ID).KalimaWidgetExtension";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -571,8 +570,6 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = KalimaWidget/KalimaWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = D4SLF4Q44J;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = KalimaWidget/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = kalima;
@@ -582,8 +579,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.shabbirjamal.KalimaWidget;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(KALIMA_BUNDLE_ID).KalimaWidgetExtension";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;

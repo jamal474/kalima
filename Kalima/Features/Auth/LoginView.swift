@@ -7,11 +7,10 @@ struct LoginView: View {
     @State private var isLoading = false
     @State private var errorMessage: String?
 
-    // iOS Client ID (auto-created by Firebase for com.shabbirjamal)
-    // This client type supports PKCE (authorization code flow) with a custom scheme
-    private let clientID      = "288856934868-tsq7vcs0qgsu42e70lq787hscmqu7r8e.apps.googleusercontent.com"
-    private let redirectURI   = "com.googleusercontent.apps.288856934868-tsq7vcs0qgsu42e70lq787hscmqu7r8e:/oauth2redirect"
-    private let callbackScheme = "com.googleusercontent.apps.288856934868-tsq7vcs0qgsu42e70lq787hscmqu7r8e"
+    // The iOS client type supports PKCE (authorization code flow) with a custom scheme
+    private let clientID       = CloudConfig.clientID
+    private let callbackScheme = CloudConfig.callbackScheme
+    private var redirectURI: String { callbackScheme + ":/oauth2redirect" }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -39,15 +38,15 @@ struct LoginView: View {
                     ProgressView("Signing you in…")
                         .frame(height: 54)
                 } else {
-                    // Ink on paper: black in light mode, off-white in dark mode.
-                    Button(action: startGoogleSignIn) {
-                        Text("Sign in with Google")
-                            .font(.headline)
-                            .foregroundStyle(Color.page)
-                            .frame(maxWidth: .infinity, minHeight: 54)
-                            .background(Color.ink, in: RoundedRectangle(cornerRadius: Radius.block, style: .continuous))
+                    if CloudConfig.isConfigured {
+                        inkButton("Sign in with Google", action: startGoogleSignIn)
+                        Button("Continue without an account") { auth.continueAsGuest() }
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(Color.themeInk)
+                            .frame(minHeight: 44)
+                    } else {
+                        inkButton("Start learning") { auth.continueAsGuest() }
                     }
-                    .buttonStyle(.pressable)
                 }
 
                 if let error = errorMessage {
@@ -57,7 +56,9 @@ struct LoginView: View {
                         .multilineTextAlignment(.center)
                 }
 
-                Text("Signing in backs up your words and progress, so nothing is lost when you reinstall.")
+                Text(CloudConfig.isConfigured
+                     ? "Signing in backs up your words and progress, so nothing is lost when you reinstall."
+                     : "No account needed. Your words stay on this device, and you can save a backup file in Settings.")
                     .font(.caption)
                     .foregroundStyle(Color.ink2)
                     .multilineTextAlignment(.center)
@@ -67,6 +68,18 @@ struct LoginView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .pageBackground()
+    }
+
+    /// Ink on paper: black in light mode, off-white in dark mode.
+    private func inkButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.headline)
+                .foregroundStyle(Color.page)
+                .frame(maxWidth: .infinity, minHeight: 54)
+                .background(Color.ink, in: RoundedRectangle(cornerRadius: Radius.block, style: .continuous))
+        }
+        .buttonStyle(.pressable)
     }
 
     // ─────────────────────────────────────────────

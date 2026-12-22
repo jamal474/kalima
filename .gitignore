@@ -91,6 +91,7 @@ iOSInjectionProject/
 # API Keys and Secrets
 Secrets.plist
 Secrets.xcconfig
+Config/Local.xcconfig
 APIKeys.swift
 GoogleService-Info.plist
 

@@ -21,9 +21,13 @@ We embrace a flexible development model. If you want to contribute code:
 5. **Open a Pull Request** using the provided PR template.
 
 ### Development Setup
-Please refer to the `README.md` for instructions on setting up your local environment (e.g., configuring `GoogleService-Info.plist` and `Secrets.plist`). 
+1. Open `Kalima.xcodeproj` in Xcode 26. The simulator needs no team and no configuration files.
+2. To run on a device, pick your team for both targets. To keep that out of the project file, copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig` and put your Team ID there.
+3. Press `⌘U` to run the tests. CI runs the same tests and builds the IPA for every pull request.
 
-**CRITICAL RULE**: Ensure that you **never** commit your personal AI API keys or Firebase credentials!
+Start with [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) to find your way around. Cloud sync is optional; see [docs/CLOUD_SYNC.md](docs/CLOUD_SYNC.md).
+
+**CRITICAL RULE**: never commit API keys, `GoogleService-Info.plist`, `Secrets.plist` or your Team ID.
 
 ## Project Philosophy
 Do whatever you like with this code. If you find a better way to implement the SRS math, want to switch out the AI models, or want to completely redesign the UI, go for it! We just ask that you follow the Code of Conduct to keep our collaborative space positive.

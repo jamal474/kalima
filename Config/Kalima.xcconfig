@@ -1,0 +1,13 @@
+// Shared build settings. Personal values go in Config/Local.xcconfig, which is
+// git-ignored; copy Local.xcconfig.example to start one.
+
+// One place for the version. The release tag must match (v2.2.0).
+MARKETING_VERSION = 2.2.0
+CURRENT_PROJECT_VERSION = 1
+
+// Apple ties a bundle ID to one team, so the default includes yours. Picking a
+// team in Xcode is enough; nothing here needs editing.
+KALIMA_BUNDLE_ID = sh.sabo.kalima.$(DEVELOPMENT_TEAM:default=local)
+KALIMA_APP_GROUP = group.$(KALIMA_BUNDLE_ID)
+
+#include? "Local.xcconfig"

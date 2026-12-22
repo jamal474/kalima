@@ -1,0 +1,28 @@
+name: Release
+
+# Push a tag such as v2.2.0 to publish the IPA and the SideStore/AltStore source.
+# The tag must match MARKETING_VERSION and have a section in docs/CHANGELOG.md.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash scripts/build-ipa.sh
+      - run: python3 scripts/make-source.py build/Kalima.ipa "$TAG" build/source.json
+      - run: cp "Kalima/Assets.xcassets/AppIcon.appiconset/MainIcon (1).png" build/icon.png
+      - name: Publish
+        run: |
+          python3 -c 'import json; print(json.load(open("build/source.json"))["apps"][0]["versions"][0]["localizedDescription"])' > build/notes.md
+          gh release create "$TAG" build/Kalima.ipa build/source.json build/icon.png \
+            --title "kalima $TAG" --notes-file build/notes.md

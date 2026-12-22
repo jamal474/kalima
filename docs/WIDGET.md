@@ -13,7 +13,7 @@ The widget can't read SwiftData. Instead:
 
 1. `WidgetPublisher.publish()` (app) picks up to 20 hard words and writes
    `widget-snapshot.json` into the App Group container
-   (`group.com.shabbirjamal.kalima`), then reloads widget timelines.
+   (its name comes from the signing profile, see below), then reloads widget timelines.
 2. `HardWordsProvider` (widget) reads that JSON and builds entries.
 
 `publish()` runs on launch, after every session, after adding or deleting a
@@ -37,5 +37,6 @@ Shared/WidgetSnapshot.swift  JSON model + App Group read/write
 ## Troubleshooting
 
 - **"No hard words yet"**: you need a few reviews with Again/Hard first. Until then it shows your shakiest learned words.
-- **Signing error about App Groups**: in Xcode, select each target → Signing & Capabilities, check *App Groups* is ticked for `group.com.shabbirjamal.kalima`, and that both targets use the same team. A free account can register App Groups, but every new App ID counts toward the 10-per-week limit.
+- **Signing error about App Groups**: in Xcode, select each target → Signing & Capabilities, check *App Groups* is ticked, and that both targets use the same team. A free account can register App Groups, but every new App ID counts toward the 10-per-week limit.
+- **App Group names**: the entitlement uses `$(KALIMA_APP_GROUP)` from `Config/Kalima.xcconfig`, and SideStore and AltStore rename it again when they sign. So the code never hard-codes the name: `KalimaShared.appGroupID` reads it from the embedded provisioning profile.
 - **Widget stuck on old words**: open the app once. The widget only knows what the app last published.

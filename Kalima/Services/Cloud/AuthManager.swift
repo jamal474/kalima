@@ -7,6 +7,8 @@ public class AuthManager: ObservableObject {
     public static let shared = AuthManager()
     
     @Published public var isLoggedIn: Bool = false
+    /// Using the app without an account: everything stays on this device.
+    @Published public private(set) var isGuest: Bool = UserDefaults.standard.bool(forKey: "user_guest")
     @Published public var userName: String = "Guest User"
     @Published public var userEmail: String = ""
     @Published public var profileImageURL: URL?
@@ -29,7 +31,7 @@ public class AuthManager: ObservableObject {
         self.groqKey           = UserDefaults.standard.string(forKey: "groq_api_key")        ?? ""
 
         // Restore session if previously logged in
-        if let savedUID = UserDefaults.standard.string(forKey: "user_uid"), !savedUID.isEmpty {
+        if CloudConfig.isConfigured, let savedUID = UserDefaults.standard.string(forKey: "user_uid"), !savedUID.isEmpty {
             self.uid          = savedUID
             self.userName     = UserDefaults.standard.string(forKey: "user_name")    ?? "User"
             self.userEmail    = UserDefaults.standard.string(forKey: "user_email")   ?? ""
@@ -42,6 +44,16 @@ public class AuthManager: ObservableObject {
         }
     }
     
+    public func continueAsGuest() { setGuest(true) }
+
+    /// Back to the welcome screen, where a guest can sign in. Words are kept.
+    public func leaveGuestMode() { setGuest(false) }
+
+    private func setGuest(_ on: Bool) {
+        isGuest = on
+        UserDefaults.standard.set(on, forKey: "user_guest")
+    }
+
     public func updateAuth(uid: String, email: String, name: String, photo: String?, token: String, refreshToken: String = "") {
         self.uid          = uid
         self.userEmail    = email
@@ -49,6 +61,7 @@ public class AuthManager: ObservableObject {
         self.idToken      = token
         self.refreshToken = refreshToken
         self.isLoggedIn   = true
+        setGuest(false)
 
         if let photoString = photo {
             self.profileImageURL = URL(string: photoString)
@@ -71,13 +84,7 @@ public class AuthManager: ObservableObject {
                           userInfo: [NSLocalizedDescriptionKey: "No refresh token available. Please sign in again."])
         }
 
-        guard let path = Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist"),
-              let dict = NSDictionary(contentsOfFile: path) as? [String: Any],
-              let apiKey = dict["API_KEY"] as? String else {
-            throw NSError(domain: "Auth", code: -1, userInfo: [NSLocalizedDescriptionKey: "Missing GoogleService-Info.plist"])
-        }
-
-        let urlStr = "https://securetoken.googleapis.com/v1/token?key=\(apiKey)"
+        let urlStr = "https://securetoken.googleapis.com/v1/token?key=\(CloudConfig.apiKey)"
         guard let url = URL(string: urlStr) else { throw URLError(.badURL) }
 
         var request = URLRequest(url: url)
@@ -165,6 +172,7 @@ public class AuthManager: ObservableObject {
         userEmail       = ""
         uid             = ""
         idToken         = ""
+        refreshToken    = ""
         profileImageURL = nil
 
         for key in ["user_uid", "user_name", "user_email", "user_idtoken", "user_refresh", "user_photo"] {

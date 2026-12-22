@@ -35,7 +35,13 @@ DashboardView ─▶ ReviewSessionView ─▶ ReviewSessionViewModel.start()
 on dismiss    ─▶ FirebaseService.syncChanged()  +  WidgetPublisher.publish()
 ```
 
-## Sync
+## Sync (optional)
+
+Public releases have no cloud: `CloudConfig.isConfigured` is false, the sign-in
+button is hidden and people use the app as a guest (`AuthManager.isGuest`).
+Everything below applies only to copies built with a `GoogleService-Info.plist`
+([CLOUD_SYNC.md](CLOUD_SYNC.md)). `BackupService` uses the same word encoding
+for its backup files.
 
 `FirebaseService` talks to Firestore over REST. Each `Word` has `updatedAt`
 (set by `word.touch()`) and `lastSyncedAt`; only words with
